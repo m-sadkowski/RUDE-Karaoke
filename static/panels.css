@@ -13,9 +13,9 @@ dialog .row{margin-top:16px}
 #settings .row label{display:grid;gap:6px;color:#c3c3bd;font-size:14px;flex:1;min-width:120px}
 #settings input,#settings select{width:100%;color:white;font-size:15px}
 #settings small,#settings p,#syncStatus{color:var(--soft);font-size:14px}
-#settings .row:nth-last-child(2){align-items:end}
+#settings .row:has(#save){align-items:end}
 #settings p{margin-top:23px;border-top:1px solid var(--line);padding-top:18px}
-#resync,#save,#cancelTitle,#cancel{border:1px solid #484844}
+#resync,#save,#cancelTitle,#cancel,#newCover{border:1px solid #484844}
 #settings .row:first-of-type{margin-bottom:10px}
 #board{text-align:center}
 #board .prize{color:var(--gold);font-size:40px;display:block;margin:6px 0 12px}
@@ -27,7 +27,9 @@ dialog .row{margin-top:16px}
 #ranks li:first-child{color:var(--gold);background:#ffda2410;border-radius:10px;border:none}
 #ranks div{overflow-wrap:anywhere;color:var(--white);font-weight:750}
 #ranks small{display:block;color:var(--soft);font-weight:450;font-size:.8em}
-#ranks b{font-variant-numeric:tabular-nums}
+#ranks b{font-variant-numeric:tabular-nums;text-align:right}
+#scale{display:block;color:var(--soft);font-size:13px;margin:0 0 16px}
+#result strong{display:inline-block;transform:rotate(-6deg);margin-right:.45em;padding:.1em .3em;background:var(--gold);color:var(--ink);border-radius:8px;font:400 1.15em/1.2 Anton}
 #result:empty,#again,.results .dismiss{display:none}
 .results #board{width:min(720px,94vw)}
 .results #again{display:flex;margin:24px auto 0}
@@ -68,7 +70,7 @@ progress{width:100%;accent-color:var(--gold);margin-block:12px}
  .wrap{width:93%}#player{gap:26px;grid-template-columns:minmax(0,1fr) 315px}
  .controls{gap:10px}.controls>*{font-size:16px;height:54px}
  #tv{padding-inline:16px}.trackRow{gap:11px;padding:12px 10px}.art{width:47px;height:47px}
- .trackInfo b{font-size:15px}.volume input{display:none}.volume{display:none}
+ .trackInfo b{font-size:15px}
 }
 @media(max-width:990px){
  #player{grid-template-columns:minmax(0,1fr);gap:38px}

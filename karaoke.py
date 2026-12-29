@@ -6,6 +6,7 @@ from pathlib import Path
 from flask import Flask, request, send_from_directory, abort
 from prepare import separate, transcribe_with_language, ROOT
 from sync import build
+from covers import make_cover
 
 app = Flask(__name__)
 app.config['MAX_CONTENT_LENGTH'] = 150*1024**2
@@ -24,13 +25,28 @@ def library_db():
         db.execute('CREATE TABLE IF NOT EXISTS titles (track TEXT PRIMARY KEY, title TEXT NOT NULL)')
         yield db
 
+def rating(points, maximum):
+    percent = round(100 * points / maximum, 1) if maximum else 0
+    scale = [(95,'S+'), (90,'S'), (80,'A'), (65,'B'), (50,'C'), (0,'D')]
+    return dict(percent=percent, grade=next(grade for minimum,grade in scale if percent >= minimum))
+
 @app.route('/scores',methods=['GET','POST'])
 def scores():
     with library_db() as db:
+        db.execute('BEGIN IMMEDIATE')
         db.execute("""CREATE TABLE IF NOT EXISTS scores (
             id INTEGER PRIMARY KEY, track TEXT, title TEXT, player TEXT,
-            name TEXT, points INTEGER, played TEXT DEFAULT CURRENT_TIMESTAMP
+            name TEXT, points INTEGER, maximum INTEGER, played TEXT DEFAULT CURRENT_TIMESTAMP
         )""")
+        if 'maximum' not in {row[1] for row in db.execute('PRAGMA table_info(scores)')}:
+            db.execute('ALTER TABLE scores ADD COLUMN maximum INTEGER')
+            for uid, in db.execute('SELECT DISTINCT track FROM scores').fetchall():
+                if not re.fullmatch('[0-9a-f]{32}', uid or ''):
+                    continue
+                path = songs/uid/'track.json'
+                if path.is_file():
+                    maximum = 10*len(json.loads(path.read_text('utf8'))['notes'])
+                    db.execute('UPDATE scores SET maximum=? WHERE track=?', (maximum,uid))
         if request.method=='POST':
             if request.headers.get('X-Karaoke')!='1':
                 abort(403)
@@ -44,19 +60,24 @@ def scores():
             if not path.is_file():
                 abort(404)
             song = json.loads(path.read_text('utf8'))
-            if not 0<=points<=10*len(song['notes']):
+            maximum = 10*len(song['notes'])
+            if not 0<=points<=maximum:
                 abort(400)
-            db.execute('INSERT INTO scores(track,title,player,name,points) VALUES(?,?,?,?,?)',
-                       (track,song['title'],name.casefold(),name,points))
+            db.execute('INSERT INTO scores(track,title,player,name,points,maximum) VALUES(?,?,?,?,?,?)',
+                       (track,song['title'],name.casefold(),name,points,maximum))
+            return rating(points,maximum)
         track = request.args.get('track')
-        rows = db.execute("""WITH ranked AS (
-            SELECT *, ROW_NUMBER() OVER (PARTITION BY player ORDER BY points DESC,id) AS position
-            FROM scores WHERE ? IS NULL OR track=?
-        ) SELECT name,points,COALESCE(titles.title,ranked.title),played
+        rows = db.execute("""WITH performances AS (
+            SELECT *, 1.0*points/NULLIF(maximum,0) AS ratio FROM scores
+            WHERE ? IS NULL OR track=?
+        ), ranked AS (
+            SELECT *, ROW_NUMBER() OVER (PARTITION BY player ORDER BY ratio DESC,points DESC,id) AS position
+            FROM performances
+        ) SELECT name,points,maximum,COALESCE(titles.title,ranked.title),played
           FROM ranked LEFT JOIN titles USING(track)
-          WHERE position=1 ORDER BY points DESC,id""",
+          WHERE position=1 ORDER BY ratio DESC,points DESC,id""",
                           (track,track))
-        return [dict(name=name,points=points,title=title,played=played) for name,points,title,played in rows]
+        return [dict(name=name,points=p,title=title,played=played,**rating(p,m)) for name,p,m,title,played in rows]
 
 def save_track(folder,data):
     pending = folder/'track.tmp'
@@ -88,6 +109,8 @@ def create_track(folder,title,text,report,url=None):
     data = synchronize(folder,text,report)
     for src,name in [('input','original'),('back.wav','karaoke')]:
         subprocess.run(['ffmpeg','-v','error','-i',str(folder/src),'-vn','-ar','44100','-ac','2','-b:a','256k',str(folder/(name+'.mp3'))],check=True)
+    report('Projektowanie okładki z tekstu',99)
+    data.update(make_cover(folder,text))
     data.update(title=title,id=folder.name,seconds=round(time.monotonic()-start,1))
     for name in ['input','back.wav','voice.wav']:
         (folder/name).unlink()
@@ -139,6 +162,29 @@ def rename(uid):
     with library_db() as db:
         db.execute('INSERT OR REPLACE INTO titles(track,title) VALUES(?,?)',(uid,title.strip()))
     return {'title':title.strip()}
+
+@app.route('/cover/<uid>', methods=['GET','POST'])
+def cover(uid):
+    if not re.fullmatch('[0-9a-f]{32}',uid):
+        abort(404)
+    folder = songs/uid
+    if request.method != 'POST':
+        return send_from_directory(folder,'cover.svg',mimetype='image/svg+xml')
+    if request.headers.get('X-Karaoke')!='1':
+        abort(403)
+    if not (folder/'track.json').is_file():
+        abort(404)
+    if not lock.acquire(False):
+        return {'error':'Poczekaj na zakończenie analizy utworów.'},409
+    try:
+        track = json.loads((folder/'track.json').read_text('utf8'))
+        text = '\n'.join(' '.join(word[0] for word in line) for line in track['lines'])
+        updated = make_cover(folder,text,track.get('cover',0))
+        track.update(updated)
+        save_track(folder,track)
+        return updated
+    finally:
+        lock.release()
 
 @app.get('/audio/<uid>/<mode>')
 def audio(uid,mode):

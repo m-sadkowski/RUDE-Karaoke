@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="/static/style.css">
 <link rel="stylesheet" href="/static/icons.css">
 <link rel="stylesheet" href="/static/panels.css">
+<script defer src="/static/mix.js"></script>
 <script defer src="/static/player.js"></script>
 </head>
 <body>
@@ -64,6 +65,8 @@
     </div>
    </div>
    <div id="performance" hidden>
+    <canvas id="lights" aria-hidden="true"></canvas>
+    <span id="mixNotice" role="status"></span>
     <div class="stageTop"><span id="playingTitle"></span><strong id="score">0 pkt</strong></div>
 <div id="stage">
 <canvas id="graph"></canvas>
@@ -82,7 +85,10 @@
      <input type="range" id="seek" min="0" step=".01" value="0" aria-label="Pozycja">
     </div>
     <time id="duration"></time>
-    <label class="volume"><i class="icon-volume-2"></i><input id="volume" type="range" min="0" max="1" step=".01" value="1" aria-label="Głośność"></label>
+    <div class="mixer">
+     <label title="Głośność całości"><i class="icon-volume-2"></i><input id="volume" type="range" min="0" max="100" step="1" value="100" aria-label="Głośność całości"><output for="volume">100%</output></label>
+     <label title="Głośność oryginalnego wokalu"><span>Wokal</span><input id="vocal" type="range" min="0" max="100" step="1" value="0" aria-label="Oryginalny wokal"><output for="vocal">0%</output></label>
+    </div>
    </div>
   </div>
   <div class="controls">
@@ -117,17 +123,19 @@
  <h2>Ustawienia</h2>
 <div class="row"><button id="resync">Synchronizuj ponownie z AI</button><span id="syncStatus" role="status"></span></div>
 <small>Po udanej analizie nowe czasy zastąpią dotychczasowe korekty.</small>
-<div class="row"><label>Wersja <select id="mode"><option value="karaoke">Podkład</option><option value="original">Oryginał</option></select></label>
+<div class="row"><label>Wersja <select id="mode"><option value="karaoke">Podkład</option><option value="mix" disabled>Miks</option><option value="original">Oryginał</option></select></label>
 <label>Przesunięcie tekstu (s) <input id="shift" type="number" step=".1" value="0"></label>
 <label>Mikrofon (ms) <input id="delay" type="number" min="0" max="500" step="10" value="80"></label></div>
 <div class="row"><label>Wers <select id="verse"></select></label><label>Start (s) <input id="start" type="number" min="0" step=".05"></label><button id="save">Zapisz czas</button></div>
-<p>Śpiewaj w słuchawkach. Żółte kreski to wysokość głosu w nagraniu, różowa kropka to Twój głos. Odsłuch działa bez mikrofonu.</p>
+<div class="row"><button id="newCover">Wygeneruj inną okładkę</button><small id="coverStatus" role="status"></small></div>
+<p>Żółte kreski to melodia, różowa kropka to Twój głos. Suwak Wokal miesza podkład z oryginałem. W trybie TV zmień wokal strzałkami ← →, a głośność ↑ ↓.</p>
 
 </dialog>
 <dialog id="board">
  <button class="dismiss" aria-label="Zamknij"><i class="icon-x"></i></button>
 <i class="icon-trophy prize"></i><h2>Ranking</h2><p id="rankTitle"></p>
 <div id="result" role="status"></div>
+<small id="scale">S+ od 95% · S od 90% · A od 80% · B od 65% · C od 50% · D poniżej 50%</small>
 <select id="scope" aria-label="Ranking"><option value="song">Ten utwór</option><option value="all">Wszystkie utwory</option></select>
 <ol id="ranks"></ol>
 <button id="again" class="primary">Kolejny występ</button>

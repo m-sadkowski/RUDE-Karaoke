@@ -9,11 +9,17 @@ Aplikacja działa w przeglądarce pod adresem [127.0.0.1:8765](http://127.0.0.1:
 ## Co potrafi
 
 - **Import wielu plików** — przeciągnij nagrania, wklej osobny tekst do każdego i uruchom kolejkę. Możesz ponowić nieudane pozycje.
-- **Podkład i oryginał** — aplikacja rozdziela wokal od muzyki i zachowuje obie wersje do odsłuchu.
+- **Miks na żywo** — suwak Wokal płynnie miesza podkład (0%) z oryginalnym nagraniem (100%). Drugi suwak steruje głośnością całości. Przeglądarka zapamiętuje oba ustawienia.
+- **Okładki z tekstu** — lokalny model MiniLM rozpoznaje temat utworu. Generator tworzy z niego plakat SVG w jednym z 11 motywów, z własną kompozycją i paletą. W ustawieniach wybierz **Wygeneruj inną okładkę**, żeby zmienić wariant bez ponownej analizy audio.
+- **Scena reagująca na muzykę** — światła po bokach sceny pulsują w kolorach okładki. Reagują na bas i wyższe częstotliwości. Systemowa opcja ograniczenia ruchu wyłącza animację.
 - **Synchronizacja tekstu** — Whisper rozpoznaje słowa. Dla polskiego i angielskiego drugi model sprawdza ich położenie. Przy słabym dopasowaniu aplikacja ponawia analizę krótszych fragmentów.
 - **Biblioteka** — wyszukiwanie również bez polskich znaków, sortowanie, losowanie, zmiana tytułu i przewijanie na wykresie dźwięku.
 - **Śpiewanie i tryb TV** — podświetlane słowa, wykres nut, punkty na żywo, animacje trafień i fajerwerki. Za trafienie w innej oktawie też dostajesz punkty.
-- **Ranking** — najlepszy wynik każdej osoby dla wybranego utworu lub całej biblioteki. Program rozróżnia graczy po imieniu i ignoruje wielkość liter.
+- **Ranking** — aplikacja dzieli wynik przez liczbę możliwych punktów w danym utworze. Pokazuje najlepszy występ każdej osoby, a przy równym procencie wyżej stawia większą liczbę punktów. Imiona porównuje bez uwzględniania wielkości liter.
+
+| Ranga | D | C | B | A | S | S+ |
+| --- | --- | --- | --- | --- | --- | --- |
+| Próg wyniku | 0% | 50% | 65% | 80% | 90% | 95% |
 
 ## Instalacja na Windows x64
 
@@ -44,7 +50,7 @@ py -3.11 -m venv runtime
 .\runtime\Scripts\python.exe .\download_models.py
 ```
 
-Skrypt pobiera około **1 GB** z Hugging Face do folderu `models/` i sprawdza sumy SHA-256. Po przerwaniu uruchom ostatnie polecenie ponownie. Gotowe pliki zostaną pominięte. Jeśli istniejący plik ma inną sumę, skrypt zatrzyma się i wskaże go, aby można było zachować kopię.
+Skrypt pobiera około **1,14 GB** z Hugging Face do folderu `models/` i sprawdza sumy SHA-256. Po przerwaniu uruchom ostatnie polecenie ponownie. Gotowe pliki zostaną pominięte. Jeśli istniejący plik ma inną sumę, skrypt zatrzyma się i wskaże go, aby można było zachować kopię.
 
 | Model | Zastosowanie | Pliki w `models/` |
 | --- | --- | --- |
@@ -52,6 +58,9 @@ Skrypt pobiera około **1 GB** z Hugging Face do folderu `models/` i sprawdza su
 | [Faster Whisper Small](https://huggingface.co/Systran/faster-whisper-small) | Rozpoznawanie słów i czasu ich wystąpienia | `whisper/` |
 | [Wav2Vec2 XLSR Polish](https://huggingface.co/XDcobra/wav2vec2-large-xlsr-53-polish-ONNX) | Dodatkowa weryfikacja po polsku | `polish.onnx`, `polish.json`, `polish.LICENSE` |
 | [Wav2Vec2 Base 960h](https://huggingface.co/Xenova/wav2vec2-base-960h) | Dodatkowa weryfikacja po angielsku | `english.onnx`, `english.json` |
+| [Wielojęzyczny MiniLM](https://huggingface.co/Xenova/paraphrase-multilingual-MiniLM-L12-v2) | Dobór motywu okładki na CPU | `covers/model.onnx`, `covers/tokenizer.json` |
+
+Przy aktualizacji starszej instalacji wykonaj ponownie instalację z `requirements.txt` i pobieranie modeli. Bez MiniLM generator dobierze grafikę na podstawie słów kluczowych. Teksty pozostają na komputerze.
 
 ### 3. Opcjonalnie włącz przyspieszenie NVIDIA
 
@@ -74,7 +83,7 @@ Kliknij dwukrotnie **Karaoke.cmd** albo wpisz w PowerShellu `.\Karaoke.cmd`. Zos
 3. Do każdego pliku wklej tekst zgodny z nagraniem. Umieść każdy wers w osobnym wierszu, bez nagłówków typu `[Refren]`. Zapisz wszystkie powtórzenia. Możesz też wpisać osobne `2x` do `9x` przed powtarzanym blokiem i zakończyć go pustym wierszem.
 4. Kliknij **Przygotuj karaoke** lub **Przygotuj wszystkie**. Pliki są analizowane kolejno. Pozostaw serwer włączony do końca pracy. Czas zależy od długości nagrania, sprzętu i liczby powtórnych analiz.
 5. Wybierz utwór. Przycisk odtwarzania uruchamia odsłuch. W ustawieniach możesz przełączyć **Podkład** na **Oryginał**.
-6. Wpisz imię, wybierz **Śpiewaj** albo **Tryb TV** i zezwól przeglądarce na dostęp do mikrofonu. W trybie TV **Spacja** zatrzymuje i wznawia występ, a **Esc** zamyka pełny ekran.
+6. Wpisz imię, wybierz **Śpiewaj** albo **Tryb TV** i zezwól przeglądarce na dostęp do mikrofonu. W trybie TV **Spacja** zatrzymuje i wznawia występ, a **Esc** zamyka pełny ekran. Strzałkami **← →** zmienisz poziom wokalu, a **↓ ↑** głośność całości w krokach po 5%.
 7. Po zakończeniu utworu zobaczysz wyniki. Wybierz **Kolejny występ**, aby przekazać mikrofon następnej osobie.
 
 **YouTube** wymaga internetu. W zakładce YouTube wklej link do pojedynczego zakończonego nagrania do 15 minut i 150 MB, potwierdź źródło i dodaj tekst. Korzystaj z własnych nagrań i muzyki lub materiałów z domeny publicznej. Dostępność importu zależy też od serwisu.

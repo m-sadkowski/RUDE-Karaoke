@@ -5,6 +5,7 @@ import tempfile
 from urllib.request import urlopen
 
 MODELS = Path(__file__).resolve().parent / "models"
+COVER = "Xenova/paraphrase-multilingual-MiniLM-L12-v2/resolve/2c4055b12046f11709e9df2c122e59ffbdc2f900"
 VOCAL = "seanghay/uvr_models/resolve/6f4fc0cfb0717c9033ffed12471a53008f145b20"
 WHISPER = "Systran/faster-whisper-small/resolve/536b0662742c02347bc0e980a01041f333bce120"
 EN = "Xenova/wav2vec2-base-960h/resolve/a19f851b3d42865797e410752b4c570c871e4825"
@@ -12,6 +13,8 @@ PL = "XDcobra/wav2vec2-large-xlsr-53-polish-ONNX/resolve/c420ac06eb77821c07b2068
 
 # Local path, remote path, expected SHA-256
 FILES = [
+    ("covers/model.onnx", f"{COVER}/onnx/model_quantized.onnx", "66fc00f5f29afcaff34092e1bdd20008ca3918265a82fb9695a551e510cc4ebc"),
+    ("covers/tokenizer.json", f"{COVER}/tokenizer.json", "b60b6b43406a48bf3638526314f3d232d97058bc93472ff2de930d43686fa441"),
     ("vocal.onnx", f"{VOCAL}/Kim_Vocal_2.onnx", "ce74ef3b6a6024ce44211a07be9cf8bc6d87728cc852a68ab34eb8e58cde9c8b"),
     ("whisper/config.json", f"{WHISPER}/config.json", "b55496ac7940a7ae47d2c01eab40edfd8701feec1229d9cce3b40014383fb828"),
     ("whisper/model.bin", f"{WHISPER}/model.bin", "3e305921506d8872816023e4c273e75d2419fb89b24da97b4fe7bce14170d671"),

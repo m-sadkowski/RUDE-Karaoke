@@ -1,6 +1,8 @@
 
 const $=id=>document.getElementById(id)
-const audio=new Audio()
+const audio=new KaraokeMix()
+const lights=new StageLights($('lights'))
+const pct=value=>value.toLocaleString('pl-PL',{maximumFractionDigits:1})+'%'
 let tracks=[],song,stream,context,analyser,buffer,playing=false,points=0,seen=new Set(),last=-2,live=null
 let playerName='',rankingRequest=0
 async function ranking(){
@@ -22,7 +24,10 @@ async function ranking(){
    info.textContent=(all?row.title+' · ':'')+new Date(row.played.replace(' ','T')+'Z').toLocaleDateString('pl-PL')
    player.append(info)
    const score=document.createElement('b')
-   score.textContent=row.points+' pkt'
+   score.textContent=row.grade+' · '+pct(row.percent)
+   const raw=document.createElement('small')
+   raw.textContent=row.points+' pkt'
+   score.append(raw)
    item.append(String(index+1)+'.',player,score)
    list.append(item)
   })
@@ -33,6 +38,8 @@ const clock=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')
 function stop(){
  clearEffects()
  audio.pause()
+ analyser?.disconnect()
+ analyser=null
  stream?.getTracks().forEach(t=>t.stop())
  stream=null
  live=null
@@ -49,15 +56,12 @@ function reset(){
  playbackButtons()
  performanceView(false)
 }
-function changeAudio(){
- stop()
- const t=audio.currentTime
- audio.src='/audio/'+song.id+'/'+$('mode').value
- audio.currentTime=t
- loadWave()
-}
 function choose(track){
+ stop()
  song=track
+ $('coverStatus').textContent=''
+ lights.ctx.clearRect(0,0,lights.canvas.width,lights.canvas.height)
+ lights.energy=0
  search.value=''
  const saved=JSON.parse(localStorage.getItem(song.id)||'null')
  if(saved&&saved.revision===song.revision){song.lines=saved.lines;$('shift').value=saved.shift}
@@ -65,8 +69,9 @@ function choose(track){
  $('verse').replaceChildren(...song.lines.map((l,i)=>new Option((i+1)+' · '+l[0][0],i)))
  $('verse').onchange()
  $('seek').max=song.duration
- changeAudio()
- audio.currentTime=0
+ amplitudes=[]
+ paintWave(true)
+ audio.load(track,loadWave)
  reset()
  last=-2
  show(false)
@@ -98,7 +103,8 @@ $('cancel').onclick=async()=>{
  }else{show(false);present()}
 }
 const search=$('library'),matches=$('matches')
-const covers=new Map()
+const coverURL=track=>'url("/cover/'+track.id+'?v='+track.cover+'")'
+const fallbackPalette=['#ffda24','#ff5093']
 function trackParts(track){
  const split=track.title.match(/^(.+?)\s+[-–—]\s+(.+)$/)
  return split?{artist:split[1],title:split[2]}:{artist:'',title:track.title}
@@ -126,6 +132,10 @@ new ResizeObserver(fitPoster).observe($('poster'))
 document.fonts.ready.then(fitPoster)
 function present(){
  const {artist,title}=trackParts(song)
+ const palette=song.palette||fallbackPalette
+ $('deck').style.setProperty('--paper',palette[0])
+ $('deck').style.setProperty('--sleeve',song.cover?coverURL(song):'none')
+ $('poster').classList.toggle('illustrated',!!song.cover)
  $('artist').textContent=artist
  $('songTitle').textContent=title
  $('songTitle').title=song.title
@@ -149,15 +159,17 @@ function filterList(){
  for(const track of filtered){
   const current=track.id===song?.id
   const {artist,title}=trackParts(track)
-  if(!covers.has(track.id))covers.set(track.id,covers.size%9)
-  const cover=covers.get(track.id)
   const button=document.createElement('button')
   button.className='trackRow'
   button.title=track.title
   button.setAttribute('aria-current',String(current))
   const art=document.createElement('span')
   art.className='art'
-  art.style.backgroundPosition=(cover%3*49+1)+'% '+(Math.floor(cover/3)*49+1)+'%'
+  if(track.cover)art.style.background='center / cover '+coverURL(track)
+  else{
+   const cover=parseInt(track.id.slice(0,4),16)%9
+   art.style.backgroundPosition=(cover%3*49+1)+'% '+(Math.floor(cover/3)*49+1)+'%'
+  }
   const info=document.createElement('span')
   info.className='trackInfo'
   const name=document.createElement('b')
@@ -243,7 +255,19 @@ for(const dialog of document.querySelectorAll('dialog')){
 $('name').onkeydown=event=>{
  if(event.key==='Enter')play(true)
 }
-$('volume').oninput=()=>{audio.volume=Number($('volume').value)}
+for(const id of ['volume','vocal']){
+ const range=$(id)
+ range.oninput=()=>{
+  const value=Number(range.value)
+  audio[id]=value/100
+  range.nextElementSibling.textContent=value+'%'
+  range.setAttribute('aria-valuetext',value+'%')
+  if(id==='vocal')$('mode').value=value===100?'original':value===0?'karaoke':'mix'
+  localStorage.setItem('rude.'+id,range.value)
+ }
+ range.value=localStorage.getItem('rude.'+id)??range.value
+ range.oninput()
+}
 function playbackButtons(){
  const active=!audio.paused
  $('listen').classList.toggle('pausedIcon',active)
@@ -285,7 +309,24 @@ $('renameForm').onsubmit=async event=>{
  }catch(error){$('renameError').textContent=error.message}
  finally{$('saveTitle').disabled=false}
 }
-$('mode').onchange=changeAudio
+$('mode').onchange=()=>{
+ $('vocal').value=$('mode').value==='original'?100:0
+ $('vocal').oninput()
+}
+$('newCover').onclick=async()=>{
+ const track=song
+ const status=$('coverStatus')
+ status.textContent='Projektowanie…'
+ $('newCover').disabled=true
+ try{
+  const response=await fetch('/cover/'+track.id,{method:'POST',headers:{'X-Karaoke':'1'}})
+  const data=await response.json()
+  if(!response.ok)throw Error(data.error||'Błąd generowania okładki.')
+  Object.assign(track,data)
+  if(song===track){present();status.textContent='Zapisano nową okładkę.'}
+ }catch(err){if(song===track)status.textContent=err.message}
+ finally{$('newCover').disabled=false}
+}
 $('verse').onchange=()=>$('start').value=song.lines[+$('verse').value][0][1]
 function persist(){
  localStorage.setItem(song.id,JSON.stringify({revision:song.revision,shift:$('shift').value,lines:song.lines}))
@@ -560,6 +601,7 @@ async function play(mic){
   if(pauseOnly)return
  }
  playing=true
+ const track=song
  try{
   if(audio.ended)audio.currentTime=0
   if(mic){
@@ -578,16 +620,20 @@ async function play(mic){
     seen.clear()
     $('score').textContent='0 pkt'
    }
-   stream=await navigator.mediaDevices.getUserMedia({audio:{autoGainControl:false,noiseSuppression:false,echoCancellation:false}})
-   context??=new AudioContext()
+   const generation=audio.generation
+   const micStream=await navigator.mediaDevices.getUserMedia({audio:{autoGainControl:false,noiseSuppression:false,echoCancellation:false}})
+   if(track!==song||$('player').hidden||generation!==audio.generation){micStream.getTracks().forEach(t=>t.stop());return}
+   stream=micStream
+   context=audio.context
    await context.resume()
+   if(stream!==micStream)return
    analyser=context.createAnalyser()
    analyser.fftSize=2048
    buffer=new Float32Array(analyser.fftSize)
    context.createMediaStreamSource(stream).connect(analyser)
   }
   if(!mic&&playerName)reset()
-  await audio.play()
+  if(!await audio.play())return
   performanceView(true)
   playbackButtons()
  }catch(err){
@@ -647,7 +693,19 @@ $('board').onclose=()=>{
  $('name').focus()
 }
 document.addEventListener('keydown',async event=>{
- if(!screenMode.contains('tv')||event.repeat)return
+ if(!screenMode.contains('tv'))return
+ if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(event.key)){
+  event.preventDefault()
+  const id=['ArrowLeft','ArrowRight'].includes(event.key)?'vocal':'volume'
+  const range=$(id)
+  range.value=+range.value+(['ArrowLeft','ArrowDown'].includes(event.key)?-5:5)
+  range.oninput()
+  $('mixNotice').textContent=(id==='vocal'?'Wokal ':'Głośność ')+range.value+'%'
+  $('mixNotice').getAnimations().forEach(a=>a.cancel())
+  $('mixNotice').animate([{opacity:1},{opacity:1,offset:.7},{opacity:0}],{duration:1250})
+  return
+ }
+ if(event.repeat)return
  if(event.key==='Escape')leaveTV()
  if(event.code==='Space'){
   event.preventDefault()
@@ -685,6 +743,11 @@ audio.onended=async()=>{
  try{
   const response=await fetch('/scores',{method:'POST',headers:{'Content-Type':'application/json','X-Karaoke':'1'},body:JSON.stringify(entry)})
   if(!response.ok)throw Error()
+  const rating=await response.json()
+  if(!screenMode.contains('results')||song.id!==entry.track)return
+  const badge=document.createElement('strong')
+  badge.textContent=rating.grade
+  $('result').replaceChildren(badge,entry.name+' · '+pct(rating.percent)+' · '+entry.points+' pkt')
   await ranking()
  }catch{$('result').textContent+=' · Nie udało się zapisać wyniku.'}
 }
@@ -712,7 +775,7 @@ function pitch(){
 const canvas=$('graph'),g=canvas.getContext('2d')
 const wave=$('waveform')
 const waveBrush=wave.getContext('2d')
-let amplitudes=[],waveRequest,paintedPosition=-1
+let amplitudes=[],paintedPosition=-1
 function paintWave(force=false){
  const width=wave.clientWidth
  if(!width||!song)return
@@ -740,31 +803,18 @@ function paintWave(force=false){
  waveBrush.fillRect(Math.min(width-2,position),0,2,height)
 }
 new ResizeObserver(()=>paintWave(true)).observe(wave)
-async function loadWave(){
- waveRequest?.abort()
- const controller=new AbortController()
- waveRequest=controller
- amplitudes=[]
- paintWave(true)
- try{
-  const response=await fetch(audio.src,{signal:controller.signal})
-  if(!response.ok)return
-  const buffer=await new OfflineAudioContext(1,1,8000).decodeAudioData(await response.arrayBuffer())
-  if(controller.signal.aborted)return
-  const samples=buffer.getChannelData(0)
-  const step=Math.ceil(samples.length/1500)
-  const peaks=[]
-  for(let start=0;start<samples.length;start+=step){
-   let power=0
-   for(let j=start;j<Math.min(start+step,samples.length);j+=4)power+=samples[j]**2
-   peaks.push(Math.sqrt(power/step))
-  }
-  const max=Math.max(.001,...peaks)
-  amplitudes=peaks.map(level=>level/max)
-  paintWave(true)
- }catch(error){
-  if(!controller.signal.aborted)console.warn('Podgląd audio niedostępny',error)
+function loadWave(decoded){
+ const samples=decoded.getChannelData(0)
+ const step=Math.ceil(samples.length/1500)
+ const peaks=[]
+ for(let start=0;start<samples.length;start+=step){
+  let power=0
+  for(let j=start;j<Math.min(start+step,samples.length);j+=16)power+=samples[j]**2
+  peaks.push(Math.sqrt(power/step))
  }
+ const max=Math.max(.001,...peaks)
+ amplitudes=peaks.map(level=>level/max)
+ paintWave(true)
 }
 
 canvas.height=180
@@ -871,6 +921,7 @@ function draw(){
  if($('elapsed').textContent!==elapsed)$('elapsed').textContent=elapsed
  paintWave()
  if($('performance').hidden)return
+ if(!reducedMotion.matches)lights.paint(audio,song.palette||fallbackPalette)
  const index=song.lines.findLastIndex(l=>l[0][1]<=at)
  if(index!==last){
   last=index
@@ -918,7 +969,7 @@ function draw(){
   g.fillStyle=seen.has(s)?'#ff79ba':'#ffda24'
   g.fillRect(x+(s-t)*width/5,y(n),width/100+1,5)
  }
- if(stream&&!audio.paused&&!audio.seeking)judge(time)
+ if(stream&&!audio.paused)judge(time)
  drawSparks(performance.now())
  if(live!==null){
   g.fillStyle='#ff79ba'
