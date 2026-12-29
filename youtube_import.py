@@ -1,5 +1,12 @@
+import json
 import re
-from urllib.parse import urlsplit, parse_qs
+from concurrent.futures import ThreadPoolExecutor
+from urllib.parse import urlsplit, parse_qs, urlencode
+from urllib.request import urlopen
+
+
+YOUTUBE = ('youtube.com', 'www.youtube.com', 'm.youtube.com', 'music.youtube.com')
+SHORT = ('youtu.be', 'www.youtu.be')
 
 
 def video_url(value):
@@ -11,9 +18,9 @@ def video_url(value):
     if parts.scheme not in ('http', 'https'):
         return None
     path = parts.path.strip('/')
-    if host in ('youtu.be', 'www.youtu.be'):
+    if host in SHORT:
         video = path
-    elif host in ('youtube.com', 'www.youtube.com', 'm.youtube.com', 'music.youtube.com'):
+    elif host in YOUTUBE:
         if path == 'watch':
             video = parse_qs(parts.query).get('v', [''])[0]
         elif path.startswith(('shorts/', 'embed/', 'live/')):
@@ -25,6 +32,97 @@ def video_url(value):
     if re.fullmatch(r'[A-Za-z0-9_-]{11}', video):
         return 'https://www.youtube.com/watch?v=' + video
     return None
+
+
+def playlist_url(value):
+    try:
+        parts = urlsplit(value if '://' in value else 'https://' + value)
+    except ValueError:
+        return None
+    if parts.scheme not in ('http', 'https') or parts.hostname not in YOUTUBE + SHORT:
+        return None
+    if not video_url(value) and not (parts.hostname in YOUTUBE and parts.path.strip('/') == 'playlist'):
+        return None
+    key = parse_qs(parts.query).get('list', [''])[0]
+    if re.fullmatch(r'[A-Za-z0-9_-]{2,128}', key):
+        return 'https://www.youtube.com/playlist?list=' + key
+    return None
+
+
+def playlist_items(url):
+    """Read playlist metadata only. Audio is handled later by the queue."""
+    from yt_dlp import YoutubeDL
+    from yt_dlp.utils import DownloadError
+
+    options = dict(quiet=True, extract_flat=True, skip_download=True,
+                   socket_timeout=15, retries=1, extractor_retries=1)
+    try:
+        with YoutubeDL(options) as client:
+            data = client.extract_info(url, download=False)
+            entries = list((data or {}).get('entries') or [])
+    except DownloadError as exc:
+        raise ValueError('Nie można odczytać playlisty. Sprawdź link, dostępność i połączenie.') from exc
+    if not entries:
+        raise ValueError('Playlista jest pusta lub niedostępna.')
+    return entries
+
+
+def video_title(url):
+    # Do not resolve media streams just to label a card.
+    address = 'https://www.youtube.com/oembed?' + urlencode({'url': url, 'format': 'json'})
+    try:
+        with urlopen(address, timeout=6) as response:
+            return json.load(response).get('title') or url
+    except (OSError, ValueError, AttributeError):
+        return url
+
+
+def preview_links(text, expand=False):
+    tracks = {}
+    seen_lists = set()
+    errors = []
+    skipped = duplicates = 0
+    for raw in text.split():
+        video = video_url(raw)
+        playlist = playlist_url(raw)
+        if playlist and (expand or not video):
+            if playlist in seen_lists:
+                duplicates += 1
+                continue
+            seen_lists.add(playlist)
+            try:
+                entries = playlist_items(playlist)
+            except ValueError as exc:
+                errors.append(f'{playlist} — {exc}')
+                continue
+        elif video:
+            entries = [{'id': video[-11:]}]
+        else:
+            errors.append(f'Niepoprawny link do YouTube — {raw[:160]}')
+            continue
+        for entry in entries:
+            if (not entry or entry.get('availability') in ('private','premium_only','subscriber_only','needs_auth')
+                    or entry.get('live_status') in ('is_live','is_upcoming')
+                    or entry.get('is_live') or entry.get('is_upcoming')
+                    or (entry.get('duration') or 0) > 900
+                    or entry.get('title') in ('[Deleted video]', '[Private video]')):
+                skipped += 1
+                continue
+            video_id = entry.get('id') or ''
+            if not re.fullmatch(r'[A-Za-z0-9_-]{11}', video_id):
+                skipped += 1
+                continue
+            url = 'https://www.youtube.com/watch?v=' + video_id
+            if url in tracks:
+                duplicates += 1
+                continue
+            tracks[url] = {'url':url, 'title':entry.get('title'), 'duration':entry.get('duration')}
+    missing = [item for item in tracks.values() if not item['title']]
+    if missing:
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            for item, title in zip(missing, pool.map(video_title, [row['url'] for row in missing])):
+                item['title'] = title
+    return dict(tracks=list(tracks.values()), duplicates=duplicates, skipped=skipped, errors=errors)
 
 
 def download(url, destination, report):

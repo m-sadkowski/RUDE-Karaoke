@@ -96,7 +96,7 @@ $('add').onclick=()=>{
 }
 $('cancel').onclick=async()=>{
  const completed=items.find(item=>item.done)
- if(completed&&$('youtube').hidden){
+ if(completed){
   const ready=tracks.find(track=>track.id===completed.done)
   if(ready)choose(ready)
   else await load(completed.done)
@@ -345,10 +345,13 @@ $('save').onclick=()=>{
 let items=[]
 let sending=false
 let polling=false
+let reading=false
+const linkBox=$('urls')
+const report=$('linkReport')
 const inQueue=item=>item.queued&&!item.done
 const editable=item=>!item.queued
 function updateBatch(){
- const local=$('youtube').hidden
+ const draft=!$('youtube').hidden&&!!linkBox.value.trim()
  const waiting=items.filter(editable)
  const ready=waiting.filter(item=>item.input.value.trim())
  const running=items.filter(inQueue)
@@ -356,24 +359,29 @@ function updateBatch(){
  const errors=waiting.filter(item=>item.error)
  const active=sending||running.length>0
  const total=items.length
- $('batchCount').hidden=$('batchBar').hidden=$('batchNotice').hidden=!local
  $('batchCount').textContent=active||done.length||errors.length
   ?'Gotowe '+done.length+' z '+total+(errors.length?' · Błędy '+errors.length:'')
   :total?'Teksty '+ready.length+' z '+total:''
- $('batchBar').hidden=!local||!active
+ $('batchBar').hidden=!active
  $('batchBar').value=(done.length*100+running.reduce((sum,item)=>sum+item.percent,0))/Math.max(total,1)
- $('batchNotice').textContent=sending?'Przesyłanie plików do lokalnej kolejki…':
+ $('batchNotice').textContent=sending?'Dodawanie utworów do kolejki…':
   running.length?'Możesz wrócić do śpiewania. Zostaw serwer karaoke włączony.':
-  errors.length?'Popraw tekst lub usuń błędny plik. Gotowe utwory są już w bibliotece.':''
- $('submit').disabled=active||(local&&(!waiting.length||ready.length!==waiting.length))
- $('submit').hidden=local&&total>0&&!waiting.length
- $('submit').textContent=local&&waiting.length>1?'Przygotuj wszystkie ('+waiting.length+')':
-  local&&errors.length?'Spróbuj ponownie':'Przygotuj karaoke'
- $('cancel').disabled=sending
+  errors.length?'Ponów nieudane pozycje lub usuń je z listy. Gotowe utwory są już w bibliotece.':
+  draft&&total?'Wczytaj nowe linki lub wyczyść pole adresów, aby uruchomić kolejkę.':''
+ $('submit').disabled=reading||draft||active||!waiting.length||ready.length!==waiting.length
+ $('submit').hidden=!total||(!waiting.length&&!active)
+ $('submit').textContent=waiting.length>1?'Przygotuj wszystkie ('+waiting.length+')':
+  errors.length?'Spróbuj ponownie':'Przygotuj karaoke'
+ $('cancel').disabled=sending||reading
  $('cancel').hidden=!tracks.length&&!done.length
- $('cancel').textContent=local&&done.length?'Otwórz bibliotekę':'Wróć'
- $('pickFiles').disabled=active
- $('link').disabled=active
+ $('cancel').textContent=done.length?'Otwórz bibliotekę':'Wróć'
+ $('pickFiles').disabled=$('link').disabled=$('local').disabled=active||reading
+ linkBox.disabled=active||reading
+ $('readLinks').disabled=$('expandList').disabled=!draft||reading||active
+ const mixed=linkBox.value.split(/\s+/).some(s=>/[?&]list=/.test(s)&&!/\/playlist\?/.test(s))
+ $('expandList').hidden=!mixed
+ $('readLinks').textContent=reading?'Wczytywanie…':mixed?'Dodaj tylko filmy':
+  /\/playlist\?/.test(linkBox.value)?'Wczytaj playlistę':'Wczytaj linki'
  $('addText').textContent=running.length?'Kolejka · '+done.length+'/'+total:'Dodaj utwór'
  $('resync').disabled=active
 }
@@ -397,19 +405,28 @@ function removeItem(item){
  items.splice(items.indexOf(item),1)
  item.card.remove()
 }
-function addFile(file){
+function addEntry({file,url,title,duration}){
  const card=$('entryTemplate').content.firstElementChild.cloneNode(true)
  const input=card.querySelector('textarea')
  const button=card.querySelector('.preview')
  const remove=card.querySelector('.remove')
- const item={file,card,input,preview:button,remove,percent:0}
+ const item={file,url,card,input,preview:button,remove,percent:0}
  items.push(item)
- card.querySelector('b').textContent=file.name
- card.querySelector('b').title=file.name
- input.setAttribute('aria-label','Tekst · '+file.name)
- button.setAttribute('aria-label','Edytuj tekst · '+file.name)
+ card.querySelector('b').textContent=title
+ card.querySelector('b').title=title
+ if(url){
+  const ref=document.createElement('a')
+  ref.href=url
+  ref.className='videoRef'
+  ref.target='_blank'
+  ref.rel='noopener noreferrer'
+  ref.textContent='YouTube · '+url.slice(-11)+(duration?' · '+clock(duration):'')+' ↗'
+  input.before(ref)
+ }
+ input.setAttribute('aria-label','Tekst · '+title)
+ button.setAttribute('aria-label','Edytuj tekst · '+title)
  button.title='Kliknij, aby edytować tekst'
- remove.setAttribute('aria-label','Usuń z listy · '+file.name)
+ remove.setAttribute('aria-label','Usuń z listy · '+title)
  remove.onclick=()=>{removeItem(item);updateBatch()}
  button.onclick=()=>{
   button.hidden=true
@@ -444,9 +461,50 @@ function appendFiles(files){
  if(!files.length)return
  for(const item of items.filter(item=>item.done))removeItem(item)
  for(const file of files){
-  if(!items.some(item=>item.file.name===file.name&&item.file.size===file.size&&item.file.lastModified===file.lastModified))addFile(file)
+  if(!items.some(item=>item.file?.name===file.name&&item.file.size===file.size&&item.file.lastModified===file.lastModified))addEntry({file,title:file.name})
  }
  updateBatch()
+}
+linkBox.oninput=()=>{report.textContent='';updateBatch()}
+linkBox.onkeydown=event=>{
+ if(event.key==='Enter'&&(event.ctrlKey||event.metaKey)){
+  event.preventDefault()
+  $('readLinks').click()
+ }
+}
+$('readLinks').onclick=()=>readLinks(false)
+$('expandList').onclick=()=>readLinks(true)
+async function readLinks(expand){
+ const links=linkBox.value.trim()
+ if(!links||reading||sending||items.some(inQueue))return
+ reading=true
+ report.classList.remove('warning')
+ report.textContent='Sprawdzanie linków i odczytywanie tytułów…'
+ updateBatch()
+ try{
+  const response=await fetch('/youtube/preview',{
+   method:'POST',headers:{'X-Karaoke':'1','Content-Type':'application/json'},
+   body:JSON.stringify({links,expand})
+  })
+  const data=await response.json().catch(()=>({error:'Nie udało się odczytać listy. Sprawdź połączenie z serwerem RUDE.'}))
+  if(!response.ok)throw Error(data.error||'Nie udało się odczytać linków.')
+  const present=new Set(items.map(item=>item.url))
+  const fresh=data.tracks.filter(track=>!present.has(track.url))
+  const duplicates=data.duplicates+data.tracks.length-fresh.length
+  if(fresh.length){
+   for(const item of items.filter(item=>item.done))removeItem(item)
+   for(const track of fresh)addEntry(track)
+  }
+  if(!data.errors.length||fresh.length)linkBox.value=''
+  const notes=['Dodano '+fresh.length]
+  if(duplicates)notes.push('Duplikaty · '+duplicates)
+  if(data.skipped)notes.push('Pominięto '+data.skipped+' (niedostępne, na żywo lub ponad 15 minut)')
+  report.classList.toggle('warning',!!data.errors.length||!fresh.length)
+  report.textContent=notes.join('   /   ')+(data.errors.length?'\n'+data.errors.join('\n'):'')
+ }catch(error){
+  report.classList.add('warning')
+  report.textContent=error.message
+ }finally{reading=false;updateBatch()}
 }
 function failItem(item,message){
  item.queued=false
@@ -479,12 +537,16 @@ async function monitorBatch(){
    }
    const added=items.filter(item=>item.done&&!tracks.some(track=>track.id===item.done))
    if(added.length){
-    const response=await fetch('/library?'+new URLSearchParams(added.map(item=>['id',item.done])))
-    if(!response.ok)throw Error('Nie można odczytać biblioteki')
-    const fresh=await response.json()
+    const fresh=[]
+    for(let i=0;i<added.length;i+=75){
+     const ids=added.slice(i,i+75).map(item=>['id',item.done])
+     const response=await fetch('/library?'+new URLSearchParams(ids))
+     if(!response.ok)throw Error('Nie można odczytać biblioteki')
+     fresh.push(...await response.json())
+    }
     tracks=[...fresh,...tracks.filter(old=>!fresh.some(track=>track.id===old.id))]
     if(song)filterList()
-    if(items.length===1&&!$('upload').hidden&&$('youtube').hidden&&fresh.length){
+    if(items.length===1&&!$('upload').hidden&&fresh.length){
      choose(tracks.find(track=>track.id===items[0].done))
      removeItem(items[0])
     }
@@ -497,8 +559,8 @@ async function monitorBatch(){
   setTimeout(monitorBatch,3000)
  }finally{polling=false}
 }
-async function submitFiles(){
- if(sending||items.some(inQueue))return
+async function submitBatch(){
+ if($('submit').disabled||reading||sending||items.some(inQueue))return
  const batch=items.filter(editable)
  if(!batch.length||batch.some(item=>!item.input.value.trim()))return
  sending=true
@@ -511,7 +573,8 @@ async function submitFiles(){
   item.error=''
   item.id??=crypto.randomUUID().replaceAll('-','')
   const body=new FormData()
-  body.append('song',item.file)
+  if(item.url)body.append('url',item.url)
+  else body.append('song',item.file)
   body.append('text',item.input.value)
   setItemStatus(item,'running','Przesyłanie…')
   try{
@@ -531,23 +594,21 @@ async function submitFiles(){
 }
 function selectSource(link){
  $('files').hidden=link
- $('youtube').hidden=$('url').disabled=$('linkText').disabled=!link
+ $('youtube').hidden=!link
  $('local').setAttribute('aria-pressed',String(!link))
  $('link').setAttribute('aria-pressed',String(link))
- $('status').textContent=''
  updateBatch()
- if(link)$('url').focus()
+ if(link)linkBox.focus()
 }
 $('local').onclick=()=>selectSource(false)
 $('link').onclick=()=>selectSource(true)
-async function waitForAnalysis(label,progress){
+async function waitForAnalysis(label){
  let state
  do{
   await new Promise(resolve=>setTimeout(resolve,900))
   state=await (await fetch('/state')).json()
   if(state.error)throw Error(state.error)
   if(!state.stage)throw Error('Analiza została przerwana. Spróbuj ponownie.')
-  if(progress)progress.value=state.percent
   label.textContent=state.stage+' · '+state.percent+'%'
  }while(!state.done)
  return state.done
@@ -566,30 +627,9 @@ $('resync').onclick=async()=>{
  }catch(error){label.textContent=error.message}
  finally{controls.forEach(el=>el.disabled=false)}
 }
-$('upload').onsubmit=async e=>{
+$('upload').onsubmit=e=>{
  e.preventDefault()
- if($('youtube').hidden)return submitFiles()
- const data=new FormData(e.target)
- const controls=Array.from(e.target.elements).filter(el=>!el.disabled)
- controls.forEach(el=>el.disabled=true)
- $('status').textContent='Przygotowywanie nagrania…'
- $('progress').value=0
- $('progress').hidden=false
- try{
-  const response=await fetch('/prepare',{method:'POST',headers:{'X-Karaoke':'1'},body:data})
-  if(!response.ok){
-   const problem=await response.json().catch(()=>({}))
-   if(response.status===413)throw Error('Plik jest za duży. Limit wynosi 150 MB.')
-   if(response.status===400&&!problem.error)throw Error('Serwer odrzucił formularz. Zamknij starsze okna karaoke i uruchom Karaoke.cmd ponownie.')
-   throw Error(problem.error||'Błąd serwera podczas dodawania nagrania (HTTP '+response.status+').')
-  }
-  const id=await waitForAnalysis($('status'),$('progress'))
-  $('url').value=''
-  $('linkText').value=''
-  $('status').textContent=''
-  await load(id)
- }catch(err){$('status').textContent=err.message}
- finally{controls.forEach(el=>el.disabled=false);$('progress').hidden=true}
+ submitBatch()
 }
 async function play(mic){
  if(playing)return

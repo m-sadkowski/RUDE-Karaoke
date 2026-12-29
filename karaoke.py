@@ -200,7 +200,7 @@ def run_queue():
     # One worker owns the same analysis lock as single imports and resync.
     while True:
         with queue_guard:
-            uid,title,text,work,folder = pending[0]
+            uid,title,text,work,folder,url = pending[0]
             state.clear()
             state.update(stage='Analiza nagrania',percent=0)
 
@@ -209,9 +209,9 @@ def run_queue():
                 jobs[uid] = dict(stage=stage,percent=percent)
                 state.update(jobs[uid])
         try:
-            report('Analiza nagrania',0)
+            report('Łączenie z YouTube' if url else 'Analiza nagrania',0)
             with work:
-                create_track(folder,title,text,report)
+                create_track(folder,title,text,report,url)
                 # Publish only fully prepared tracks, keeping the temporary directory private.
                 destination = songs/folder.name
                 folder.rename(destination)
@@ -233,6 +233,17 @@ def queue_status():
     with queue_guard:
         return jobs.copy()
 
+@app.post('/youtube/preview')
+def youtube_preview():
+    if request.headers.get('X-Karaoke')!='1':
+        abort(403)
+    data = request.get_json()
+    links = data.get('links') if isinstance(data,dict) else None
+    if not isinstance(links,str) or not links.strip():
+        return {'error':'Wklej linki do filmów lub playlisty.'},400
+    from youtube_import import preview_links
+    return preview_links(links, data.get('expand') is True)
+
 @app.post('/queue/<uid>')
 def enqueue(uid):
     if request.headers.get('X-Karaoke')!='1':
@@ -241,8 +252,14 @@ def enqueue(uid):
         abort(400)
     file = request.files.get('song')
     text = expand_lyrics(request.form.get('text',''))
-    if not file or not text:
-        return {'error':'Wybierz plik i wklej tekst piosenki.'},400
+    url = request.form.get('url','').strip()
+    if not text or bool(file)==bool(url):
+        return {'error':'Wybierz plik albo link i wklej tekst piosenki.'},400
+    if url:
+        from youtube_import import video_url
+        url = video_url(url)
+        if not url:
+            return {'error':'Wybierz pojedynczy film z listy.'},400
     with queue_guard:
         if uid in jobs:
             return jobs[uid]
@@ -254,10 +271,11 @@ def enqueue(uid):
             work = tempfile.TemporaryDirectory(dir=songs)
             folder = Path(work.name)/uuid.uuid4().hex
             folder.mkdir()
-            file.save(folder/'input')
+            if file:
+                file.save(folder/'input')
             job = dict(stage='W kolejce',percent=0)
             jobs[uid] = job
-            pending.append((uid,Path(file.filename).stem,text,work,folder))
+            pending.append((uid,Path(file.filename).stem if file else None,text,work,folder,url))
             if start_worker:
                 threading.Thread(target=run_queue).start()
             return job,202

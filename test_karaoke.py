@@ -10,6 +10,7 @@ from xml.etree import ElementTree
 
 import covers
 import karaoke
+import youtube_import as youtube
 
 
 class KaraokeTests(unittest.TestCase):
@@ -97,3 +98,57 @@ class KaraokeTests(unittest.TestCase):
             self.assertEqual(ElementTree.fromstring(svg).attrib['width'], '512')
             self.assertEqual(len(palette), 2)
             self.assertEqual(covers.artwork(theme, b'example')[0], svg)
+
+    def test_preview_reads_only_metadata_and_preserves_order(self):
+        body = dict(links='youtu.be/aaaaaaaaaaa\nhttps://music.youtube.com/playlist?list=PLdemo\n'
+                          'www.youtube.com/shorts/bbbbbbbbbbb\nhttps://example.com/playlist?list=PLdemo')
+        self.assertEqual(self.client.post('/youtube/preview',json=body).status_code,403)
+        with patch('yt_dlp.YoutubeDL') as ydl, patch.object(youtube,'video_title',return_value='Pierwszy'):
+            client = ydl.return_value.__enter__.return_value
+            client.extract_info.return_value = {'entries':[
+                {'id':'bbbbbbbbbbb','title':'Drugi','duration':120},
+                None, {'id':'ddddddddddd','availability':'private'},
+                {'id':'eeeeeeeeeee','duration':905},
+                {'id':'fffffffffff','live_status':'is_live'},
+                {'id':'ccccccccccc','title':'Trzeci'}]}
+            result = self.client.post('/youtube/preview', headers=self.headers,json=body).json
+            client.extract_info.assert_called_once_with('https://www.youtube.com/playlist?list=PLdemo',download=False)
+            self.assertTrue(ydl.call_args.args[0]['extract_flat'])
+        self.assertEqual([row['title'] for row in result['tracks']],['Pierwszy','Drugi','Trzeci'])
+        self.assertEqual((result['skipped'],result['duplicates'],len(result['errors'])),(4,1,1))
+
+    def test_film_with_playlist_has_explicit_choice(self):
+        link = 'https://www.youtube.com/watch?v=aaaaaaaaaaa&list=PLdemo'
+        with patch.object(youtube,'playlist_items',side_effect=ValueError('Prywatna lista')) as read, \
+                patch.object(youtube,'video_title',return_value='Film'):
+            self.assertEqual(youtube.preview_links(link)['tracks'][0]['title'],'Film')
+            read.assert_not_called()
+            result = youtube.preview_links(link+' youtu.be/bbbbbbbbbbb',True)
+            read.assert_called_once_with('https://www.youtube.com/playlist?list=PLdemo')
+            self.assertIn('Prywatna lista',result['errors'][0])
+            self.assertEqual(len(result['tracks']),1)
+
+    def test_multiple_links_queue_keeps_lyrics_and_continues_after_failure(self):
+        calls = []
+        def fake(folder, title, text, report, url):
+            calls.append((url,text))
+            if text=='błąd':
+                raise ValueError('Niedostępny film')
+            karaoke.save_track(folder,dict(title=text,id=folder.name))
+
+        def enqueue(key,link,text):
+            return self.client.post('/queue/'+key*32,headers=self.headers,data=dict(url=link,text=text))
+
+        with patch.object(karaoke,'create_track',fake):
+            self.assertEqual(enqueue('c','https://youtube.com/playlist?list=PLdemo','tekst').status_code,400)
+            self.assertEqual(enqueue('a','youtu.be/aaaaaaaaaaa','błąd').status_code,202)
+            self.assertEqual(enqueue('b','youtu.be/bbbbbbbbbbb','2x\nRefren').status_code,202)
+            self.assertTrue(karaoke.lock.acquire(timeout=4))
+            karaoke.lock.release()
+            self.assertEqual(enqueue('b','youtu.be/bbbbbbbbbbb','powtórka').status_code,200)
+        self.assertEqual(calls, [('https://www.youtube.com/watch?v=aaaaaaaaaaa','błąd'),
+                                 ('https://www.youtube.com/watch?v=bbbbbbbbbbb','Refren\nRefren')])
+        states = self.client.get('/queue').json
+        self.assertIn('error',states['a'*32])
+        self.assertIn('done',states['b'*32])
+        self.assertEqual(len(self.client.get('/library').json),1)

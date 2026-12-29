@@ -9,6 +9,7 @@ Aplikacja działa w przeglądarce pod adresem [127.0.0.1:8765](http://127.0.0.1:
 ## Co potrafi
 
 - **Import wielu plików** — przeciągnij nagrania, wklej osobny tekst do każdego i uruchom kolejkę. Możesz ponowić nieudane pozycje.
+- **Linki i playlisty YouTube** — wczytaj tytuły z jednej lub kilku playlist, usuń niepotrzebne pozycje i dopisz tekst do każdego filmu. Możesz też łączyć linki z plikami w jednej kolejce.
 - **Miks na żywo** — suwak Wokal płynnie miesza podkład (0%) z oryginalnym nagraniem (100%). Drugi suwak steruje głośnością całości. Przeglądarka zapamiętuje oba ustawienia.
 - **Okładki z tekstu** — lokalny model MiniLM rozpoznaje temat utworu. Generator tworzy z niego plakat SVG w jednym z 11 motywów, z własną kompozycją i paletą. W ustawieniach wybierz **Wygeneruj inną okładkę**, żeby zmienić wariant bez ponownej analizy audio.
 - **Scena reagująca na muzykę** — światła po bokach sceny pulsują w kolorach okładki. Reagują na bas i wyższe częstotliwości. Systemowa opcja ograniczenia ruchu wyłącza animację.
@@ -86,7 +87,13 @@ Kliknij dwukrotnie **Karaoke.cmd** albo wpisz w PowerShellu `.\Karaoke.cmd`. Zos
 6. Wpisz imię, wybierz **Śpiewaj** albo **Tryb TV** i zezwól przeglądarce na dostęp do mikrofonu. W trybie TV **Spacja** zatrzymuje i wznawia występ, a **Esc** zamyka pełny ekran. Strzałkami **← →** zmienisz poziom wokalu, a **↓ ↑** głośność całości w krokach po 5%.
 7. Po zakończeniu utworu zobaczysz wyniki. Wybierz **Kolejny występ**, aby przekazać mikrofon następnej osobie.
 
-**YouTube** wymaga internetu. W zakładce YouTube wklej link do pojedynczego zakończonego nagrania do 15 minut i 150 MB i dodaj tekst. Korzystaj z własnych nagrań i muzyki lub materiałów z domeny publicznej. Dostępność importu zależy też od serwisu.
+## Dodawanie z YouTube
+
+1. Wybierz **YouTube** i wklej adresy filmów lub playlist, po jednym w wierszu. Kliknij **Wczytaj linki** lub **Wczytaj playlistę**. Gdy adres filmu zawiera też parametr `list`, możesz dodać sam film albo wybrać **Wczytaj całą playlistę**.
+2. Najpierw aplikacja odczyta metadane. Powtórzone linki na liście pominie. Sprawdź tytuły i usuń niechciane pozycje przyciskiem **×**. Każda karta zawiera też link do filmu.
+3. Wklej osobny tekst na każdej karcie i kliknij **Przygotuj wszystkie**. Dopiero wtedy program zacznie pobierać nagrania i przygotowywać je po kolei. Błąd jednego filmu nie zatrzymuje pozostałych. Możesz ponowić nieudane pozycje.
+
+Import wymaga internetu i dostępu do playlisty bez logowania. Korzystaj z własnych nagrań lub materiałów z domeny publicznej. Limit na film to 15 minut i 150 MB. Część ograniczeń YouTube można wykryć dopiero w trakcie przygotowywania utworu.
 
 ## Gdy coś nie działa
 

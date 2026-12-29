@@ -90,7 +90,7 @@ time{font-size:13px;font-weight:650;font-variant-numeric:tabular-nums;color:#cac
 }
 .controls{gap:14px;margin-top:24px}
 .controls>*{height:60px;border-radius:12px;font-size:17px}
-.singer,.search,select,dialog input,#youtube input,textarea{background:#1c1c1b;border:1px solid #393937;border-radius:11px}
+.singer,.search,select,dialog input,textarea{background:#1c1c1b;border:1px solid #393937;border-radius:11px}
 .singer,.search{padding-inline:18px;gap:12px;min-width:0;color:#a6a6a1}
 .singer input,.search input{padding:0;width:100%;height:100%;outline:0;color:var(--white)}
 .singer:focus-within,.search:focus-within{border-color:var(--gold)}

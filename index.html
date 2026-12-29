@@ -30,6 +30,17 @@
 <div id="files">
 <input id="file" type="file" multiple accept="audio/*,.flac,.m4a,.mp3,.wav,.ogg">
 <button type="button" id="pickFiles"><i class="icon-cloud-upload"></i>Wybierz pliki audio<small>Możesz też przeciągnąć tutaj kilka plików. Do 150 MB na plik.</small></button>
+</div>
+<div id="youtube" hidden>
+ <label for="urls">Linki do filmów lub playlist</label>
+ <textarea id="urls" rows="3" spellcheck="false" autocapitalize="off" placeholder="Wklej jeden lub kilka linków z YouTube, każdy w osobnym wierszu"></textarea>
+ <div class="row">
+  <button type="button" id="readLinks" class="primary" disabled>Wczytaj linki</button>
+  <button type="button" id="expandList" hidden>Wczytaj całą playlistę</button>
+  <small>Własne nagrania lub materiały z domeny publicznej. Do 15 minut i 150 MB na film.</small>
+ </div>
+ <div id="linkReport" role="status"></div>
+</div>
 <div id="cards"></div>
 <template id="entryTemplate">
 <div class="entry">
@@ -39,16 +50,10 @@
 <small></small>
 </div>
 </template>
-</div>
-<div id="youtube" hidden>
-<input id="url" name="url" placeholder="Wklej link z YouTube" aria-label="Link z YouTube" inputmode="url" required disabled>
-<small>Własne nagrania lub materiały z domeny publicznej. Jeden film do 15 minut i 150 MB.</small>
-<textarea name="text" id="linkText" required disabled placeholder="Wklej tekst piosenki, każdy wers w osobnym wierszu"></textarea>
-</div>
 <div id="batchFooter">
 <div class="row"><span id="batchCount" role="status"></span><button class="primary" id="submit" disabled>Przygotuj karaoke</button><button type="button" id="cancel">Wróć</button></div>
 <progress id="batchBar" max="100" hidden></progress><div id="batchNotice"></div>
-<progress id="progress" max="100" hidden></progress><div id="status" role="status"></div>
+
 </div>
 </form>
 

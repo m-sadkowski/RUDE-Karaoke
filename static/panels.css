@@ -8,8 +8,8 @@ dialog input,dialog select{background:#252523}
 .row{gap:12px;flex-wrap:wrap}
 dialog .row{margin-top:16px}
 #renameForm input{width:100%}
-#renameError,#status{color:#ffa698;margin-top:8px}
-#renameError:empty,#status:empty,#batchNotice:empty{display:none}
+#renameError{color:#ffa698;margin-top:8px}
+#renameError:empty,#batchNotice:empty{display:none}
 #settings .row label{display:grid;gap:6px;color:#c3c3bd;font-size:14px;flex:1;min-width:120px}
 #settings input,#settings select{width:100%;color:white;font-size:15px}
 #settings small,#settings p,#syncStatus{color:var(--soft);font-size:14px}
@@ -42,6 +42,18 @@ dialog .row{margin-top:16px}
 #sources button{padding:0 0 12px;color:var(--soft);border-radius:0;border-bottom:2px solid transparent;background:none}
 #sources [aria-pressed=true]{color:var(--gold);border-color:currentColor}
 #youtube{gap:12px}
+#youtube label{font-weight:750}
+#youtube small{flex:1;min-width:min(100%,230px)}
+#urls{height:104px;min-height:84px;font:500 15px/1.5 DM;resize:vertical}
+#urls:focus{border-color:var(--gold)}
+#expandList{border:1px solid #52524c}
+#linkReport{font-size:14px;white-space:pre-line;overflow-wrap:anywhere;color:var(--gold)}
+#linkReport:empty,#cards:empty{display:none}
+#linkReport.warning{color:#ffad98}
+.entry .videoRef{grid-column:1/-1;color:var(--soft);font-size:13px;text-decoration:none;width:fit-content}
+.entry .videoRef:hover{color:var(--gold);text-decoration:underline}
+.entry a:focus-visible{outline:2px solid var(--gold)}
+.entry:has(.videoRef) b{white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.3}
 #youtube small,#batchNotice{color:var(--soft)}
 textarea{width:100%;height:34vh;line-height:1.55;resize:vertical}
 #file{display:none}
@@ -51,6 +63,7 @@ textarea{width:100%;height:34vh;line-height:1.55;resize:vertical}
 #pickFiles small{color:#b4b4ac;font-size:15px;font-weight:450;line-height:1.4;letter-spacing:0}
 #cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(345px,100%),1fr));gap:16px}
 .entry{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 8px;padding:16px;border:1px solid var(--line);background:var(--panel);border-radius:16px;align-content:start}
+.entry textarea,.entry button{scroll-margin-bottom:140px}
 .entry b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;align-self:center}
 .entry .remove{padding:0 8px;font-size:21px;height:30px;color:var(--soft)}
 .entry textarea,.preview{grid-column:1/-1;font:450 15px/21px DM;resize:none;height:127px;padding:10px 12px;background:#11110f;min-width:0}
