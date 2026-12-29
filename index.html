@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#111111">
+<title>RUDE Karaoke</title>
+<link rel="stylesheet" href="/static/style.css">
+<link rel="stylesheet" href="/static/icons.css">
+<link rel="stylesheet" href="/static/panels.css">
+<script defer src="/static/player.js"></script>
+</head>
+<body>
+<header>
+ <div class="wrap topbar">
+  <div class="brand" aria-label="RUDE Karaoke"><span class="meter" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><b>RUDE</b><span>KARAOKE</span></div>
+  <nav id="actions" hidden>
+   <button id="openRanks" aria-label="Ranking"><i class="icon-trophy"></i><span>Ranking</span></button>
+   <button id="settingsBtn" aria-label="Ustawienia" title="Ustawienia"><i class="icon-settings-2"></i></button>
+   <button id="add"><i class="icon-plus"></i><span id="addText">Dodaj utwór</span></button>
+  </nav>
+ </div>
+</header>
+<main class="wrap">
+<form id="upload" hidden>
+<h2>Dodaj utwory</h2>
+<div id="sources"><button type="button" id="local" aria-pressed="true"><i class="icon-folder-open"></i>Pliki z komputera</button>
+<button type="button" id="link" aria-pressed="false"><i class="icon-link-2"></i>YouTube</button></div>
+<div id="files">
+<input id="file" type="file" multiple accept="audio/*,.flac,.m4a,.mp3,.wav,.ogg">
+<button type="button" id="pickFiles"><i class="icon-cloud-upload"></i>Wybierz pliki audio<small>Możesz też przeciągnąć tutaj kilka plików. Do 150 MB na plik.</small></button>
+<div id="cards"></div>
+<template id="entryTemplate">
+<div class="entry">
+<b></b><button type="button" class="remove" title="Usuń z listy">×</button>
+<textarea placeholder="Wklej tekst piosenki, każdy wers w osobnym wierszu" rows="5"></textarea>
+<button type="button" class="preview" hidden></button>
+<small></small>
+</div>
+</template>
+</div>
+<div id="youtube" hidden>
+<input id="url" name="url" placeholder="Wklej link z YouTube" aria-label="Link z YouTube" inputmode="url" required disabled>
+<label><input id="rights" name="rights" type="checkbox" required disabled> To moje własne nagranie i muzyka lub materiał z domeny publicznej.</label>
+<small>Pojedynczy film do 15 minut i 150 MB. Pobieranie wymaga internetu.</small>
+<textarea name="text" id="linkText" required disabled placeholder="Wklej tekst piosenki, każdy wers w osobnym wierszu"></textarea>
+</div>
+<div id="batchFooter">
+<div class="row"><span id="batchCount" role="status"></span><button class="primary" id="submit" disabled>Przygotuj karaoke</button><button type="button" id="cancel">Wróć</button></div>
+<progress id="batchBar" max="100" hidden></progress><div id="batchNotice"></div>
+<progress id="progress" max="100" hidden></progress><div id="status" role="status"></div>
+</div>
+</form>
+
+
+<section id="player" hidden>
+ <div id="deck">
+  <div class="console">
+   <div id="poster">
+    <div id="posterText">
+     <div class="eyebrow"><span class="meter" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>Na scenie</div>
+     <h1 id="songTitle"></h1>
+     <div class="byline"><span id="artist"></span><button id="editTitle" title="Zmień tytuł" aria-label="Zmień tytuł"><i class="icon-pencil"></i></button></div>
+    </div>
+   </div>
+   <div id="performance" hidden>
+    <div class="stageTop"><span id="playingTitle"></span><strong id="score">0 pkt</strong></div>
+<div id="stage">
+<canvas id="graph"></canvas>
+<canvas id="sparks" aria-hidden="true"></canvas>
+<div id="reaction"><div id="callout"></div></div>
+<div id="lyrics"><div id="now"></div><div id="next"></div></div>
+</div>
+
+
+   </div>
+   <div class="transport">
+    <button id="listen" aria-label="Odsłuch" title="Odsłuch"><span class="playmark"></span></button>
+    <button id="restart" title="Od początku" aria-label="Od początku"><i class="icon-rotate-ccw"></i></button>
+    <time id="elapsed">0:00</time>
+    <div class="timeline"><canvas id="waveform" aria-hidden="true"></canvas>
+     <input type="range" id="seek" min="0" step=".01" value="0" aria-label="Pozycja">
+    </div>
+    <time id="duration"></time>
+    <label class="volume"><i class="icon-volume-2"></i><input id="volume" type="range" min="0" max="1" step=".01" value="1" aria-label="Głośność"></label>
+   </div>
+  </div>
+  <div class="controls">
+   <label class="singer"><i class="icon-user-round"></i><input id="name" maxlength="40" placeholder="Twoje imię" aria-label="Twoje imię" required autocomplete="off"></label>
+   <button id="sing" class="primary"><i class="icon-mic"></i><span id="singLabel">Śpiewaj</span></button>
+   <button id="tv" title="Pełny ekran · Spacja zatrzymuje, Esc wychodzi"><i class="icon-monitor"></i>Tryb TV</button>
+  </div>
+ </div>
+ <aside id="collection">
+  <div class="shelf"><h2>Biblioteka</h2><span id="total"></span>
+   <button id="sort" aria-label="Sortowanie utworów" title="Sortowanie"><i class="icon-arrow-down-wide-narrow"></i></button>
+   <select id="sortOrder" aria-label="Kolejność utworów" hidden>
+    <option value="recent">Ostatnio dodane</option><option value="title">Tytuł A–Z</option><option value="artist">Wykonawca A–Z</option><option value="length">Najkrótsze</option>
+   </select>
+  </div>
+  <label class="search"><i class="icon-search"></i><input id="library" type="search" aria-label="Wyszukaj utwór" aria-controls="matches" placeholder="Szukaj utworu lub wykonawcy" autocomplete="off"></label>
+  <div id="matches" aria-label="Lista utworów"></div>
+  <button id="shuffle"><i class="icon-shuffle"></i>Losuj utwór</button>
+ </aside>
+</section>
+</main>
+<dialog id="rename" aria-labelledby="renameLabel">
+<form id="renameForm">
+<h2 id="renameLabel">Zmień tytuł</h2>
+<input id="newTitle" aria-label="Nowy tytuł" required maxlength="200">
+<div id="renameError" role="alert"></div>
+<div class="row"><button id="saveTitle" class="primary">Zapisz</button><button type="button" id="cancelTitle">Anuluj</button></div>
+</form></dialog>
+
+<dialog id="settings">
+ <button class="dismiss" aria-label="Zamknij"><i class="icon-x"></i></button>
+ <h2>Ustawienia</h2>
+<div class="row"><button id="resync">Synchronizuj ponownie z AI</button><span id="syncStatus" role="status"></span></div>
+<small>Po udanej analizie nowe czasy zastąpią dotychczasowe korekty.</small>
+<div class="row"><label>Wersja <select id="mode"><option value="karaoke">Podkład</option><option value="original">Oryginał</option></select></label>
+<label>Przesunięcie tekstu (s) <input id="shift" type="number" step=".1" value="0"></label>
+<label>Mikrofon (ms) <input id="delay" type="number" min="0" max="500" step="10" value="80"></label></div>
+<div class="row"><label>Wers <select id="verse"></select></label><label>Start (s) <input id="start" type="number" min="0" step=".05"></label><button id="save">Zapisz czas</button></div>
+<p>Śpiewaj w słuchawkach. Żółte kreski to wysokość głosu w nagraniu, różowa kropka to Twój głos. Odsłuch działa bez mikrofonu.</p>
+
+</dialog>
+<dialog id="board">
+ <button class="dismiss" aria-label="Zamknij"><i class="icon-x"></i></button>
+<i class="icon-trophy prize"></i><h2>Ranking</h2><p id="rankTitle"></p>
+<div id="result" role="status"></div>
+<select id="scope" aria-label="Ranking"><option value="song">Ten utwór</option><option value="all">Wszystkie utwory</option></select>
+<ol id="ranks"></ol>
+<button id="again" class="primary">Kolejny występ</button>
+
+</dialog>
+</body>
+</html>

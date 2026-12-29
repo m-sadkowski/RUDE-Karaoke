@@ -1,2 +1,100 @@
-# rude-karaoke
-iSing alternative with possibility to automatically add custom songs
+# RUDE Karaoke
+
+Domowe karaoke na Windows. Dodaj nagranie i tekst, a aplikacja przygotuje podkład, dopasuje słowa do muzyki i wyznaczy linię melodyczną. Podczas śpiewania porównuje dźwięk z mikrofonu z melodią wokalu. Po występie pokazuje ranking.
+
+![RUDE Karaoke — odtwarzacz i biblioteka](Podglad-RUDE.png)
+
+Aplikacja działa w przeglądarce pod adresem [127.0.0.1:8765](http://127.0.0.1:8765/). Po instalacji można przygotowywać lokalne pliki i śpiewać bez internetu. Pierwsze uruchomienie zaczyna się od pustej biblioteki. Utwory widoczne na podglądzie są przykładowe.
+
+## Co potrafi
+
+- **Import wielu plików** — przeciągnij nagrania, wklej osobny tekst do każdego i uruchom kolejkę. Możesz ponowić nieudane pozycje.
+- **Podkład i oryginał** — aplikacja rozdziela wokal od muzyki i zachowuje obie wersje do odsłuchu.
+- **Synchronizacja tekstu** — Whisper rozpoznaje słowa. Dla polskiego i angielskiego drugi model sprawdza ich położenie. Przy słabym dopasowaniu aplikacja ponawia analizę krótszych fragmentów.
+- **Biblioteka** — wyszukiwanie również bez polskich znaków, sortowanie, losowanie, zmiana tytułu i przewijanie na wykresie dźwięku.
+- **Śpiewanie i tryb TV** — podświetlane słowa, wykres nut, punkty na żywo, animacje trafień i fajerwerki. Za trafienie w innej oktawie też dostajesz punkty.
+- **Ranking** — najlepszy wynik każdej osoby dla wybranego utworu lub całej biblioteki. Program rozróżnia graczy po imieniu i ignoruje wielkość liter.
+
+## Instalacja na Windows x64
+
+Pobierz kod repozytorium i rozpakuj go do folderu, w którym możesz zapisywać pliki. Poniższe polecenia wykonaj w **PowerShellu w folderze z plikiem `Karaoke.cmd`**.
+
+### 1. Przygotuj komputer
+
+| Potrzebujesz | Do czego służy |
+| --- | --- |
+| [Python 3.11 x64](https://www.python.org/downloads/release/python-3119/) z programem uruchamiającym `py` i pip | Serwer i analiza nagrań. Na stronie wybierz **Windows installer (64-bit)**. |
+| [FFmpeg dla Windows](https://ffmpeg.org/download.html#build-windows) | Dekodowanie plików i zapis MP3. Dodaj folder `bin` zawierający `ffmpeg.exe` do zmiennej `Path`, a potem otwórz nowy terminal. |
+| Chrome lub Edge i mikrofon | Mikrofon jest potrzebny do punktowanego występu. Do odsłuchu wystarczą głośniki lub słuchawki. |
+| [Node.js](https://nodejs.org/en/download) z gałęzi 24 LTS | Opcjonalnie do importu z YouTube. Sprawdź dostępność poleceniem `node -v`. |
+
+Sprawdź, czy oba wymagane programy są dostępne.
+
+```powershell
+py -3.11 --version
+ffmpeg -version
+```
+
+### 2. Zainstaluj biblioteki i pobierz modele
+
+```powershell
+py -3.11 -m venv runtime
+.\runtime\Scripts\python.exe -m pip install --upgrade pip
+.\runtime\Scripts\python.exe -m pip install -r requirements.txt
+.\runtime\Scripts\python.exe .\download_models.py
+```
+
+Skrypt pobiera około **1 GB** z Hugging Face do folderu `models/` i sprawdza sumy SHA-256. Po przerwaniu uruchom ostatnie polecenie ponownie. Gotowe pliki zostaną pominięte. Jeśli istniejący plik ma inną sumę, skrypt zatrzyma się i wskaże go, aby można było zachować kopię.
+
+| Model | Zastosowanie | Pliki w `models/` |
+| --- | --- | --- |
+| [Kim Vocal 2](https://huggingface.co/seanghay/uvr_models/blob/main/Kim_Vocal_2.onnx) | Oddzielanie wokalu | `vocal.onnx` |
+| [Faster Whisper Small](https://huggingface.co/Systran/faster-whisper-small) | Rozpoznawanie słów i czasu ich wystąpienia | `whisper/` |
+| [Wav2Vec2 XLSR Polish](https://huggingface.co/XDcobra/wav2vec2-large-xlsr-53-polish-ONNX) | Dodatkowa weryfikacja po polsku | `polish.onnx`, `polish.json`, `polish.LICENSE` |
+| [Wav2Vec2 Base 960h](https://huggingface.co/Xenova/wav2vec2-base-960h) | Dodatkowa weryfikacja po angielsku | `english.onnx`, `english.json` |
+
+### 3. Opcjonalnie włącz przyspieszenie NVIDIA
+
+Podstawowa instalacja działa na procesorze. Jeśli masz kartę NVIDIA, np. RTX 2060, aktualny sterownik obsługujący CUDA 12 i kilka GB wolnego miejsca, możesz doinstalować biblioteki GPU. Wykonaj polecenie raz, na świeżej instalacji z pustym lub nieistniejącym folderem `gpu/`.
+
+```powershell
+.\runtime\Scripts\python.exe -m pip install --no-deps --target gpu -r requirements-gpu.txt
+```
+
+Program szuka bibliotek w `gpu/` przed wersją CPU. Po rozpoczęciu przygotowywania utworu sprawdź w konsoli, czy na liście jest `CUDAExecutionProvider`. Weryfikacja Wav2Vec2 zawsze korzysta z CPU. Aby wrócić do wersji CPU, zamknij aplikację i zmień nazwę folderu `gpu` na `gpu.backup`.
+
+### 4. Uruchom aplikację
+
+Kliknij dwukrotnie **Karaoke.cmd** albo wpisz w PowerShellu `.\Karaoke.cmd`. Zostaw okno konsoli otwarte. Jeśli przeglądarka nie otworzy się automatycznie, wejdź na [http://127.0.0.1:8765/](http://127.0.0.1:8765/). Aby zatrzymać serwer, naciśnij **Ctrl+C** w konsoli.
+
+## Pierwszy występ
+
+1. Przy pustej bibliotece od razu zobaczysz formularz. Później otworzysz go przyciskiem **Dodaj utwór**.
+2. Przeciągnij jeden lub więcej plików, np. MP3, WAV, FLAC, M4A lub OGG. Limit to około 150 MB na plik. Nazwa w formacie `Wykonawca - Tytuł.mp3` pozwoli wyświetlić wykonawcę osobno.
+3. Do każdego pliku wklej tekst zgodny z nagraniem. Umieść każdy wers w osobnym wierszu, bez nagłówków typu `[Refren]`. Zapisz wszystkie powtórzenia. Możesz też wpisać osobne `2x` do `9x` przed powtarzanym blokiem i zakończyć go pustym wierszem.
+4. Kliknij **Przygotuj karaoke** lub **Przygotuj wszystkie**. Pliki są analizowane kolejno. Pozostaw serwer włączony do końca pracy. Czas zależy od długości nagrania, sprzętu i liczby powtórnych analiz.
+5. Wybierz utwór. Przycisk odtwarzania uruchamia odsłuch. W ustawieniach możesz przełączyć **Podkład** na **Oryginał**.
+6. Wpisz imię, wybierz **Śpiewaj** albo **Tryb TV** i zezwól przeglądarce na dostęp do mikrofonu. W trybie TV **Spacja** zatrzymuje i wznawia występ, a **Esc** zamyka pełny ekran.
+7. Po zakończeniu utworu zobaczysz wyniki. Wybierz **Kolejny występ**, aby przekazać mikrofon następnej osobie.
+
+**YouTube** wymaga internetu. W zakładce YouTube wklej link do pojedynczego zakończonego nagrania do 15 minut i 150 MB, potwierdź źródło i dodaj tekst. Korzystaj z własnych nagrań i muzyki lub materiałów z domeny publicznej. Dostępność importu zależy też od serwisu.
+
+## Gdy coś nie działa
+
+| Objaw | Co sprawdzić |
+| --- | --- |
+| Po przeniesieniu folderu Python nie startuje | Wirtualne środowisko może wskazywać starą ścieżkę. Zamknij serwer, zmień nazwę `runtime` na `runtime.backup` i powtórz krok 2. Zachowaj `songs/`, `models/` i bazę wyników. |
+| Brakuje biblioteki DLL | Zainstaluj [Microsoft Visual C++ Redistributable x64](https://aka.ms/vs/17/release/vc_redist.x64.exe). Jeśli problem pojawił się po włączeniu GPU, sprawdź start na CPU. |
+| Tekst się rozjeżdża | Sprawdź wersję utworu i liczbę refrenów. W ustawieniach możesz ponowić synchronizację z AI, przesunąć cały tekst lub poprawić czas początku wersu. |
+| Mikrofon nie zbiera głosu lub wynik jest niski | Sprawdź uprawnienia witryny i urządzenie wejściowe w Windows. Użyj słuchawek, aby ograniczyć przesłuch z głośników. W ustawieniach dopasuj opóźnienie mikrofonu w ms. |
+| Otwiera się inna biblioteka | Zatrzymaj poprzednią kopię aplikacji. Program korzysta ze stałego portu 8765. |
+
+## Dane i kopie zapasowe
+
+Po zamknięciu serwera skopiuj razem folder **`songs/`** i plik **`scores.sqlite3`**. Folder zawiera oryginały, podkłady, teksty i nuty, a baza przechowuje wyniki oraz zmienione tytuły. Ręczne korekty czasu są zapisane lokalnie w przeglądarce.
+
+Repozytorium pomija te dane, pliki audio, modele, interpreter Pythona i środowiska z bibliotekami. Po sklonowaniu wykonaj instalację na nowym komputerze. Modele można pobrać ponownie.
+
+## Licencja
+
+Kod projektu jest dostępny na [licencji MIT](LICENSE). Modele, biblioteki, fonty i ikony mają własne licencje. Informacje o modelach znajdziesz pod linkami w tabeli, a licencje fontów i ikon w [static/](static/).

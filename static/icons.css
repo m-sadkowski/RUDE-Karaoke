@@ -1,0 +1,23 @@
+@font-face{font-family:Lucide;src:url(lucide.woff2) format('woff2')}
+[class^="icon-"]{font:normal 20px/1 Lucide;flex:none;-webkit-font-smoothing:antialiased}
+.icon-arrow-down-wide-narrow::before { content: "\e047"; }
+.icon-check::before { content: "\e06c"; }
+.icon-chevron-right::before { content: "\e06f"; }
+.icon-cloud-upload::before { content: "\e091"; }
+.icon-folder-open::before { content: "\e247"; }
+.icon-link-2::before { content: "\e103"; }
+.icon-list-music::before { content: "\e2e0"; }
+.icon-mic::before { content: "\e118"; }
+.icon-monitor::before { content: "\e11d"; }
+.icon-pause::before { content: "\e12e"; }
+.icon-pencil::before { content: "\e1f9"; }
+.icon-plus::before { content: "\e13d"; }
+.icon-rotate-ccw::before { content: "\e148"; }
+.icon-search::before { content: "\e151"; }
+.icon-settings-2::before { content: "\e245"; }
+.icon-shuffle::before { content: "\e15e"; }
+.icon-trophy::before { content: "\e373"; }
+.icon-user-round::before { content: "\e468"; }
+.icon-volume-2::before { content: "\e1ab"; }
+.icon-volume-x::before { content: "\e1ac"; }
+.icon-x::before { content: "\e1b2"; }
