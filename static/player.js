@@ -531,14 +531,13 @@ async function submitFiles(){
 }
 function selectSource(link){
  $('files').hidden=link
- $('youtube').hidden=$('url').disabled=$('rights').disabled=$('linkText').disabled=!link
+ $('youtube').hidden=$('url').disabled=$('linkText').disabled=!link
  $('local').setAttribute('aria-pressed',String(!link))
  $('link').setAttribute('aria-pressed',String(link))
  $('status').textContent=''
  updateBatch()
  if(link)$('url').focus()
 }
-$('url').oninput=()=>{$('rights').checked=false}
 $('local').onclick=()=>selectSource(false)
 $('link').onclick=()=>selectSource(true)
 async function waitForAnalysis(label,progress){
@@ -586,7 +585,6 @@ $('upload').onsubmit=async e=>{
   }
   const id=await waitForAnalysis($('status'),$('progress'))
   $('url').value=''
-  $('rights').checked=false
   $('linkText').value=''
   $('status').textContent=''
   await load(id)

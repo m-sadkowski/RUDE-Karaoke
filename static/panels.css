@@ -43,7 +43,6 @@ dialog .row{margin-top:16px}
 #sources [aria-pressed=true]{color:var(--gold);border-color:currentColor}
 #youtube{gap:12px}
 #youtube small,#batchNotice{color:var(--soft)}
-#youtube input{accent-color:var(--gold)}
 textarea{width:100%;height:34vh;line-height:1.55;resize:vertical}
 #file{display:none}
 #pickFiles{display:flex;flex-direction:column;gap:10px;height:auto;min-height:180px;border:1px dashed #5d5d55;background:var(--panel);font-size:21px;letter-spacing:-.02em;border-radius:18px;padding:22px}

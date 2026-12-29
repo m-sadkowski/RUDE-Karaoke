@@ -319,8 +319,8 @@ def prepare():
         url = video_url(url)
         if not url:
             return {'error':'Wklej link do pojedynczego filmu YouTube.'},400
-        if file or request.form.get('rights')!='on':
-            return {'error':'Potwierdź źródło nagrania.'},400
+        if file:
+            return {'error':'Wybierz plik albo link, tylko jedno źródło.'},400
     elif not file:
         return {'error':'Wybierz plik lub podaj link.'},400
     if not lock.acquire(False):

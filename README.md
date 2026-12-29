@@ -86,7 +86,7 @@ Kliknij dwukrotnie **Karaoke.cmd** albo wpisz w PowerShellu `.\Karaoke.cmd`. Zos
 6. Wpisz imię, wybierz **Śpiewaj** albo **Tryb TV** i zezwól przeglądarce na dostęp do mikrofonu. W trybie TV **Spacja** zatrzymuje i wznawia występ, a **Esc** zamyka pełny ekran. Strzałkami **← →** zmienisz poziom wokalu, a **↓ ↑** głośność całości w krokach po 5%.
 7. Po zakończeniu utworu zobaczysz wyniki. Wybierz **Kolejny występ**, aby przekazać mikrofon następnej osobie.
 
-**YouTube** wymaga internetu. W zakładce YouTube wklej link do pojedynczego zakończonego nagrania do 15 minut i 150 MB, potwierdź źródło i dodaj tekst. Korzystaj z własnych nagrań i muzyki lub materiałów z domeny publicznej. Dostępność importu zależy też od serwisu.
+**YouTube** wymaga internetu. W zakładce YouTube wklej link do pojedynczego zakończonego nagrania do 15 minut i 150 MB i dodaj tekst. Korzystaj z własnych nagrań i muzyki lub materiałów z domeny publicznej. Dostępność importu zależy też od serwisu.
 
 ## Gdy coś nie działa
 
