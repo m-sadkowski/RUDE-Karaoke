@@ -110,7 +110,7 @@ def create_track(folder,title,text,report,url=None):
     for src,name in [('input','original'),('back.wav','karaoke')]:
         subprocess.run(['ffmpeg','-v','error','-i',str(folder/src),'-vn','-ar','44100','-ac','2','-b:a','256k',str(folder/(name+'.mp3'))],check=True)
     report('Projektowanie okładki z tekstu',99)
-    data.update(make_cover(folder,text))
+    data.update(make_cover(folder,text,report=report))
     data.update(title=title,id=folder.name,seconds=round(time.monotonic()-start,1))
     for name in ['input','back.wav','voice.wav']:
         (folder/name).unlink()
@@ -169,6 +169,8 @@ def cover(uid):
         abort(404)
     folder = songs/uid
     if request.method != 'POST':
+        if (folder/'cover.jpg').is_file():
+            return send_from_directory(folder,'cover.jpg',mimetype='image/jpeg')
         return send_from_directory(folder,'cover.svg',mimetype='image/svg+xml')
     if request.headers.get('X-Karaoke')!='1':
         abort(403)
@@ -179,7 +181,10 @@ def cover(uid):
     try:
         track = json.loads((folder/'track.json').read_text('utf8'))
         text = '\n'.join(' '.join(word[0] for word in line) for line in track['lines'])
-        updated = make_cover(folder,text,track.get('cover',0))
+        try:
+            updated = make_cover(folder,text,track.get('cover',0), retry=True)
+        except ValueError as exc:
+            return {'error':str(exc)},503
         track.update(updated)
         save_track(folder,track)
         return updated

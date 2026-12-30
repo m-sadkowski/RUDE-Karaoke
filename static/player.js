@@ -59,7 +59,7 @@ function reset(){
 function choose(track){
  stop()
  song=track
- $('coverStatus').textContent=''
+ $('coverStatus').textContent=track.coverStyle==='poster'?'Użyto grafiki zastępczej. Możesz ponowić generowanie.':''
  lights.ctx.clearRect(0,0,lights.canvas.width,lights.canvas.height)
  lights.energy=0
  search.value=''
@@ -316,7 +316,7 @@ $('mode').onchange=()=>{
 $('newCover').onclick=async()=>{
  const track=song
  const status=$('coverStatus')
- status.textContent='Projektowanie…'
+ status.textContent='Wymyślam i renderuję mema…'
  $('newCover').disabled=true
  try{
   const response=await fetch('/cover/'+track.id,{method:'POST',headers:{'X-Karaoke':'1'}})

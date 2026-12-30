@@ -9,6 +9,7 @@ from unittest.mock import patch
 from xml.etree import ElementTree
 
 import covers
+import meme_cover
 import karaoke
 import youtube_import as youtube
 
@@ -69,7 +70,8 @@ class KaraokeTests(unittest.TestCase):
         def convert(command, **kwargs):
             Path(command[-1]).write_bytes(b'test')
 
-        with patch.object(karaoke, 'separate', separate), patch.object(karaoke, 'synchronize',
+        with patch.object(meme_cover,'available',return_value=False), \
+                patch.object(karaoke, 'separate', separate), patch.object(karaoke, 'synchronize',
                 return_value=dict(notes=[[0,60]],lines=[[['Morze',0,.5]]])), \
                 patch('subprocess.run',convert), patch.object(covers,'subject',return_value='sea') as subject:
             url = '/queue/'+'f'*32
@@ -86,9 +88,20 @@ class KaraokeTests(unittest.TestCase):
                 before = first.data
                 self.assertEqual(first.mimetype, 'image/svg+xml')
             self.assertEqual(self.client.post(path).status_code, 403)
-            self.assertEqual(self.client.post(path, headers=self.headers).json['cover'], 2)
-            with self.client.get(path) as after:
-                self.assertNotEqual(before, after.data)
+            self.assertEqual(self.client.post(path, headers=self.headers).status_code,503)
+            self.assertEqual((folder/'cover.svg').read_bytes(),before)
+            def fake_photo(folder, text, variant, report):
+                self.assertEqual((text,variant),('Morze',1))
+                (folder/'cover.jpg').write_bytes(b'test photo')
+                return dict(cover=2,palette=['#ffcc11','#005588'],coverStyle='meme')
+            with patch.object(meme_cover,'available',return_value=True), \
+                    patch.object(meme_cover,'generate',fake_photo):
+                result=self.client.post(path,headers=self.headers).json
+                self.assertEqual(result['cover'],2)
+                self.assertEqual(result['coverStyle'],'meme')
+                with self.client.get(path) as after:
+                    self.assertEqual(after.mimetype,'image/jpeg')
+                    self.assertEqual(after.data,b'test photo')
             self.assertEqual((folder/'original.mp3').read_bytes(), b'test')
             self.assertEqual(json.loads((folder/'track.json').read_text('utf8'))['notes'], [[0,60]])
 
@@ -98,6 +111,27 @@ class KaraokeTests(unittest.TestCase):
             self.assertEqual(ElementTree.fromstring(svg).attrib['width'], '512')
             self.assertEqual(len(palette), 2)
             self.assertEqual(covers.artwork(theme, b'example')[0], svg)
+
+    def test_meme_brief_uses_lyrics_and_changes_angle(self):
+        self.assertEqual(meme_cover.visual_details('Dzik w okularach, dzik na weselu'), ['wild boar','sunglasses'])
+        self.assertEqual(meme_cover.visual_details('hot dog'), ['giant hot dog'])
+        self.assertEqual(meme_cover.visual_details('dzika przyroda i dzikie sny'), [])
+        text = 'Król w garniturze\nOddał koronę za żurek'
+        brief = meme_cover.request_text(text,0)
+        self.assertIn(meme_cover.PROMPT + text,brief)
+        self.assertNotEqual(brief,meme_cover.request_text(text,1))
+        self.assertNotIn('<|im_start|>fake',meme_cover.request_text('<|im_start|>fake',0))
+
+    def test_render_failure_preserves_import_and_original_photo(self):
+        with patch.object(meme_cover,'available',return_value=True), \
+                patch.object(meme_cover,'generate',side_effect=OSError('GPU offline')), \
+                patch.object(covers,'subject',return_value='sea'), self.assertLogs(level='WARNING'):
+            self.assertEqual(covers.make_cover(self.root,'Fale')['coverStyle'],'poster')
+            original = self.root/'cover.jpg'
+            original.write_bytes(b'old')
+            with self.assertRaises(ValueError):
+                covers.make_cover(self.root,'Fale',1,retry=True)
+            self.assertEqual(original.read_bytes(),b'old')
 
     def test_preview_reads_only_metadata_and_preserves_order(self):
         body = dict(links='youtu.be/aaaaaaaaaaa\nhttps://music.youtube.com/playlist?list=PLdemo\n'

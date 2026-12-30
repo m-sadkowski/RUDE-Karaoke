@@ -8,6 +8,7 @@ from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
+import meme_cover
 
 MODEL = Path(__file__).parent / 'models' / 'covers'
 # Bilingual anchors and two pairs of screen-print inks per subject.
@@ -205,7 +206,17 @@ def artwork(theme, seed):
     return ''.join(svg), [paper, ink]
 
 
-def make_cover(folder, text, variant=0):
+def make_cover(folder, text, variant=0, report=None, *, retry=False):
+    if meme_cover.available():
+        try:
+            return meme_cover.generate(folder, text, variant, report)
+        except Exception as exc:
+            logging.warning('Błąd okładki AI (%s)', type(exc).__name__)
+            if retry:
+                raise ValueError('Nie udało się wygenerować zdjęcia. Sprawdź modele i wolną pamięć GPU.') from exc
+    elif retry:
+        raise ValueError('Brak generatora zdjęć. Uruchom download_models.py i spróbuj ponownie.')
+    # A missing model or failed render must not discard a completed audio import.
     theme = subject(text)
     seed = hashlib.sha256(f'{variant} {text}'.encode()).digest()
     image, palette = artwork(theme, seed)
@@ -213,4 +224,4 @@ def make_cover(folder, text, variant=0):
     pending = target.with_suffix('.tmp')
     pending.write_text(image, encoding='utf8')
     pending.replace(target)
-    return dict(palette=palette, cover=variant+1)
+    return dict(palette=palette, cover=variant+1, coverStyle='poster')

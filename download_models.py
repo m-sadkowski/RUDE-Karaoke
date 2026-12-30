@@ -1,5 +1,7 @@
-"""Download RUDE Karaoke model files from pinned revisions on Hugging Face."""
+"""Install RUDE's pinned models and native cover renderers with SHA-256 verification."""
 import hashlib
+import shutil
+import zipfile
 from pathlib import Path
 import tempfile
 from urllib.request import urlopen
@@ -11,8 +13,15 @@ WHISPER = "Systran/faster-whisper-small/resolve/536b0662742c02347bc0e980a01041f3
 EN = "Xenova/wav2vec2-base-960h/resolve/a19f851b3d42865797e410752b4c570c871e4825"
 PL = "XDcobra/wav2vec2-large-xlsr-53-polish-ONNX/resolve/c420ac06eb77821c07b20687108f2508ceea7d52"
 
+ENGINES = [
+    ("sd", "https://github.com/leejet/stable-diffusion.cpp/releases/download/master-1352-400a530/sd-master-400a530-bin-win-vulkan-x64.zip", "8deed846e8ca3d3aff009f64bbde37b23719b9484e8fd091382640bfecce694a"),
+    ("llama", "https://github.com/ggml-org/llama.cpp/releases/download/b13815/llama-b13815-bin-win-cpu-x64.zip", "2c92dcb51639d40a952dacadcb2b14f92a65e2521663626fe9dc83024a391f71"),
+]
+
 # Local path, remote path, expected SHA-256
 FILES = [
+    ("art/realistic.safetensors", "SG161222/Realistic_Vision_V5.1_noVAE/resolve/1e9f017a7b1eaefb63a1900ea6c5953d2739fd21/Realistic_Vision_V5.1_fp16-no-ema.safetensors", "99a75a901f4fec732056930a89fa34cf360f6f72d75ce5bf333ddf82adf8dd2a"),
+    ("art/qwen.gguf", "unsloth/Qwen3.5-2B-GGUF/resolve/f6d5376be1edb4d416d56da11e5397a961aca8ae/Qwen3.5-2B-Q4_K_M.gguf", "aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223"),
     ("covers/model.onnx", f"{COVER}/onnx/model_quantized.onnx", "66fc00f5f29afcaff34092e1bdd20008ca3918265a82fb9695a551e510cc4ebc"),
     ("covers/tokenizer.json", f"{COVER}/tokenizer.json", "b60b6b43406a48bf3638526314f3d232d97058bc93472ff2de930d43686fa441"),
     ("vocal.onnx", f"{VOCAL}/Kim_Vocal_2.onnx", "ce74ef3b6a6024ce44211a07be9cf8bc6d87728cc852a68ab34eb8e58cde9c8b"),
@@ -42,7 +51,8 @@ def ensure_file(name, remote, expected):
     digest = hashlib.sha256()
     with tempfile.TemporaryDirectory(dir=target.parent) as temp:
         part = Path(temp) / "download.part"
-        with urlopen(f"https://huggingface.co/{remote}", timeout=90) as response, part.open("wb") as out:
+        url = remote if remote.startswith("https://") else f"https://huggingface.co/{remote}"
+        with urlopen(url, timeout=300) as response, part.open("wb") as out:
             while chunk := response.read(1024 * 1024):
                 digest.update(chunk)
                 out.write(chunk)
@@ -51,10 +61,44 @@ def ensure_file(name, remote, expected):
         part.rename(target)
 
 
+def install_engine(name, url, expected, archive=None):
+    dest = MODELS / "art" / name
+    files = {"sd-cli.exe", "stable-diffusion.dll", "llama-completion.exe",
+             "llama-completion-impl.dll", "llama-common.dll", "llama.dll", "libomp.dll", "mtmd.dll"}
+    marker = dest / "installed.sha256"
+    needed = ['sd-cli.exe', 'stable-diffusion.dll', 'ggml-vulkan.dll'] if name == 'sd' else [
+        'llama-completion.exe', 'llama-completion-impl.dll', 'llama-common.dll', 'llama.dll']
+    if marker.is_file() and marker.read_text("ascii") == expected and all(
+            (dest / item).is_file() for item in needed + ['ggml.dll', 'ggml-base.dll']):
+        return
+    dest.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=dest.parent) as temp:
+        if archive is None:
+            archive = Path(temp) / "engine.zip"
+            ensure_file(archive, url, expected)
+        with archive.open("rb") as f:
+            if hashlib.file_digest(f, "sha256").hexdigest() != expected:
+                raise ValueError(f"Błędna suma SHA-256 dla {name}")
+        with zipfile.ZipFile(archive) as package:
+            for entry in package.namelist():
+                if Path(entry).name != entry or entry in (".", ".."):
+                    continue
+                if entry in files or entry.startswith(("ggml-cpu-", "LICENSE")) or entry.endswith(".txt") or entry in (
+                        'ggml.dll', 'ggml-base.dll', 'ggml-vulkan.dll'):
+                    with package.open(entry) as src, (dest / entry).open("wb") as dst:
+                        shutil.copyfileobj(src, dst)
+        marker.write_text(expected, "ascii")
+
+
 if __name__ == "__main__":
     for entry in FILES:
         try:
             ensure_file(*entry)
         except (OSError, ValueError) as error:
             raise SystemExit(f"Błąd przy {entry[0]} — {error}") from error
+    for engine in ENGINES:
+        try:
+            install_engine(*engine)
+        except (OSError, ValueError, zipfile.BadZipFile) as error:
+            raise SystemExit(f"Błąd instalacji {engine[0]} — {error}") from error
     print("Modele gotowe.")

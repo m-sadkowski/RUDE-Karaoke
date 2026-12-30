@@ -11,7 +11,7 @@ Aplikacja działa w przeglądarce pod adresem [127.0.0.1:8765](http://127.0.0.1:
 - **Import wielu plików** — przeciągnij nagrania, wklej osobny tekst do każdego i uruchom kolejkę. Możesz ponowić nieudane pozycje.
 - **Linki i playlisty YouTube** — wczytaj tytuły z jednej lub kilku playlist, usuń niepotrzebne pozycje i dopisz tekst do każdego filmu. Możesz też łączyć linki z plikami w jednej kolejce.
 - **Miks na żywo** — suwak Wokal płynnie miesza podkład (0%) z oryginalnym nagraniem (100%). Drugi suwak steruje głośnością całości. Przeglądarka zapamiętuje oba ustawienia.
-- **Okładki z tekstu** — lokalny model MiniLM rozpoznaje temat utworu. Generator tworzy z niego plakat SVG w jednym z 11 motywów, z własną kompozycją i paletą. W ustawieniach wybierz **Wygeneruj inną okładkę**, żeby zmienić wariant bez ponownej analizy audio.
+- **Memiczne okładki** — Qwen czyta tekst piosenki i wymyśla żart sytuacyjny. Realistic Vision generuje fotograficzną okładkę 512 × 512. Paleta sceny pochodzi z gotowego zdjęcia. W ustawieniach wybierz **Wygeneruj memiczną okładkę**, żeby odświeżyć ilustrację dowolnej piosenki bez ponownej analizy nagrania.
 - **Scena reagująca na muzykę** — światła po bokach sceny pulsują w kolorach okładki. Reagują na bas i wyższe częstotliwości. Systemowa opcja ograniczenia ruchu wyłącza animację.
 - **Synchronizacja tekstu** — Whisper rozpoznaje słowa. Dla polskiego i angielskiego drugi model sprawdza ich położenie. Przy słabym dopasowaniu aplikacja ponawia analizę krótszych fragmentów.
 - **Biblioteka** — wyszukiwanie również bez polskich znaków, sortowanie, losowanie, zmiana tytułu i przewijanie na wykresie dźwięku.
@@ -51,7 +51,7 @@ py -3.11 -m venv runtime
 .\runtime\Scripts\python.exe .\download_models.py
 ```
 
-Skrypt pobiera około **1,14 GB** z Hugging Face do folderu `models/` i sprawdza sumy SHA-256. Po przerwaniu uruchom ostatnie polecenie ponownie. Gotowe pliki zostaną pominięte. Jeśli istniejący plik ma inną sumę, skrypt zatrzyma się i wskaże go, aby można było zachować kopię.
+Skrypt pobiera około **4,6 GB** z Hugging Face i GitHuba do folderu `models/` i sprawdza sumy SHA-256. W tym około 3,5 GB zajmują modele i narzędzia do memów. Po przerwaniu uruchom ostatnie polecenie ponownie. Gotowe pliki zostaną pominięte. Jeśli istniejący plik ma inną sumę, skrypt zatrzyma się i wskaże go, aby można było zachować kopię.
 
 | Model | Zastosowanie | Pliki w `models/` |
 | --- | --- | --- |
@@ -59,9 +59,13 @@ Skrypt pobiera około **1,14 GB** z Hugging Face do folderu `models/` i sprawdza
 | [Faster Whisper Small](https://huggingface.co/Systran/faster-whisper-small) | Rozpoznawanie słów i czasu ich wystąpienia | `whisper/` |
 | [Wav2Vec2 XLSR Polish](https://huggingface.co/XDcobra/wav2vec2-large-xlsr-53-polish-ONNX) | Dodatkowa weryfikacja po polsku | `polish.onnx`, `polish.json`, `polish.LICENSE` |
 | [Wav2Vec2 Base 960h](https://huggingface.co/Xenova/wav2vec2-base-960h) | Dodatkowa weryfikacja po angielsku | `english.onnx`, `english.json` |
-| [Wielojęzyczny MiniLM](https://huggingface.co/Xenova/paraphrase-multilingual-MiniLM-L12-v2) | Dobór motywu okładki na CPU | `covers/model.onnx`, `covers/tokenizer.json` |
+| [Qwen3.5 2B](https://huggingface.co/unsloth/Qwen3.5-2B-GGUF) | Pomysł na mem, lokalnie na CPU | `art/qwen.gguf` |
+| [Realistic Vision 5.1](https://huggingface.co/SG161222/Realistic_Vision_V5.1_noVAE) | Zdjęcie z opisu sceny | `art/realistic.safetensors` |
+| [Wielojęzyczny MiniLM](https://huggingface.co/Xenova/paraphrase-multilingual-MiniLM-L12-v2) | Motyw plakatu zastępczego | `covers/model.onnx`, `covers/tokenizer.json` |
 
-Przy aktualizacji starszej instalacji wykonaj ponownie instalację z `requirements.txt` i pobieranie modeli. Bez MiniLM generator dobierze grafikę na podstawie słów kluczowych. Teksty pozostają na komputerze.
+Przy aktualizacji starszej instalacji uruchom ponownie `download_models.py`. Pobierze też [llama.cpp](https://github.com/ggml-org/llama.cpp/releases/tag/b13815) i [stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp/releases/tag/master-1352-400a530) dla Windows x64. Renderer korzysta z Vulkan, więc potrzebuje aktualnego sterownika GPU. Oba modele pracują lokalnie po kolei, po analizie audio. Tekst pozostaje na komputerze.
+
+Jeśli render się nie uda, import dokończy się z plakatem zastępczym. Przy ręcznym ponowieniu poprzednia okładka zostaje do czasu udanego zapisu. Zmiany promptu znajdziesz w `meme_cover.py`.
 
 ### 3. Opcjonalnie włącz przyspieszenie NVIDIA
 
