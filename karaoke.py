@@ -238,6 +238,25 @@ def queue_status():
     with queue_guard:
         return jobs.copy()
 
+@app.post('/lyrics')
+def lyrics():
+    if request.headers.get('X-Karaoke')!='1':
+        abort(403)
+    if request.content_length and request.content_length > 8192:
+        abort(413)
+    data = request.get_json()
+    if not isinstance(data,dict):
+        abort(400)
+    artist,title,duration = data.get('artist',''),data.get('title'),data.get('duration')
+    if (not all(isinstance(s,str) and len(s)<=250 for s in (artist,title)) or not title.strip()
+            or (duration is not None and (type(duration) not in (int,float) or not 0<=duration<86400))):
+        return {'error':'Sprawdź tytuł i wykonawcę.'},400
+    from lyrics_lookup import lookup, LookupUnavailable
+    try:
+        return lookup(artist.strip(),title.strip(),duration)
+    except LookupUnavailable as error:
+        return {'error':str(error)},503
+
 @app.post('/youtube/preview')
 def youtube_preview():
     if request.headers.get('X-Karaoke')!='1':

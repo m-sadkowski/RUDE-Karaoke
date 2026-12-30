@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="/static/icons.css">
 <link rel="stylesheet" href="/static/panels.css">
 <script defer src="/static/mix.js"></script>
+<script defer src="/static/lyrics.js"></script>
 <script defer src="/static/player.js"></script>
 </head>
 <body>
@@ -41,10 +42,15 @@
  </div>
  <div id="linkReport" role="status"></div>
 </div>
+<div class="lookupOptions">
+ <label><input id="autoLyrics" type="checkbox" checked> Automatycznie szukaj tekstów</label>
+ <small>Do LRCLIB trafiają tylko wykonawca i tytuł. <span id="lookupCount" aria-live="polite"></span></small>
+</div>
 <div id="cards"></div>
 <template id="entryTemplate">
 <div class="entry">
 <b></b><button type="button" class="remove" title="Usuń z listy">×</button>
+<button type="button" class="findLyrics"><i class="icon-search"></i><span>Szukaj tekstu</span></button>
 <textarea placeholder="Wklej tekst piosenki, każdy wers w osobnym wierszu" rows="5"></textarea>
 <button type="button" class="preview" hidden></button>
 <small></small>
@@ -114,6 +120,22 @@
  </aside>
 </section>
 </main>
+<dialog id="lyricDialog" aria-labelledby="lyricsTitle">
+ <button class="dismiss" aria-label="Zamknij"><i class="icon-x"></i></button>
+ <h2 id="lyricsTitle">Znajdź tekst</h2>
+ <form id="lookupForm">
+  <label>Wykonawca<input id="lyricArtist" maxlength="250" autocomplete="off"></label>
+  <label>Tytuł<input id="lyricTitle" required maxlength="250" autocomplete="off"></label>
+  <button class="primary" id="lyricSearch"><i class="icon-search"></i>Szukaj w LRCLIB</button>
+ </form>
+ <div id="lyricState" role="status"></div>
+ <div id="lyricChoices" hidden>
+  <select id="lyricChoice" aria-label="Wybierz wersję"></select>
+  <pre id="lyricSample"></pre>
+  <button id="acceptLyrics" class="primary">Wstaw tekst</button>
+ </div>
+ <div class="moreSources">Szukaj też na <a id="tekstowo" rel="noopener noreferrer" target="_blank">Tekstowo ↗</a> <a id="lyricFind" rel="noopener noreferrer" target="_blank" title="Wyszukaj w LyricFind przez Google">LyricFind ↗</a></div>
+</dialog>
 <dialog id="rename" aria-labelledby="renameLabel">
 <form id="renameForm">
 <h2 id="renameLabel">Zmień tytuł</h2>

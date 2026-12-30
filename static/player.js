@@ -402,10 +402,11 @@ function preview(item){
  item.preview.hidden=false
 }
 function removeItem(item){
+ lyricSearch.remove(item)
  items.splice(items.indexOf(item),1)
  item.card.remove()
 }
-function addEntry({file,url,title,duration}){
+function addEntry({file,url,title,duration,artist}){
  const card=$('entryTemplate').content.firstElementChild.cloneNode(true)
  const input=card.querySelector('textarea')
  const button=card.querySelector('.preview')
@@ -421,7 +422,7 @@ function addEntry({file,url,title,duration}){
   ref.target='_blank'
   ref.rel='noopener noreferrer'
   ref.textContent='YouTube · '+url.slice(-11)+(duration?' · '+clock(duration):'')+' ↗'
-  input.before(ref)
+  card.querySelector('.findLyrics').before(ref)
  }
  input.setAttribute('aria-label','Tekst · '+title)
  button.setAttribute('aria-label','Edytuj tekst · '+title)
@@ -434,6 +435,7 @@ function addEntry({file,url,title,duration}){
   input.focus()
  }
  input.oninput=event=>{
+  lyricSearch.edited(item)
   item.error=''
   const lines=input.value.split(/\r?\n/).filter(line=>line.trim()).length
   setItemStatus(item,lines?'ready':'empty',lines?'Liczba wersów · '+lines+'   ·   Kliknij tekst, aby edytować':'Brak tekstu')
@@ -443,6 +445,7 @@ function addEntry({file,url,title,duration}){
  input.onblur=()=>preview(item)
  setItemStatus(item,'empty','Brak tekstu')
  $('cards').append(card)
+ lyricSearch.add(item,title,artist,duration)
 }
 $('pickFiles').onclick=()=>$('file').click()
 $('file').onchange=()=>appendFiles(Array.from($('file').files))
@@ -508,6 +511,7 @@ async function readLinks(expand){
 }
 function failItem(item,message){
  item.queued=false
+ item.find.disabled=false
  item.error=message
  item.input.disabled=item.preview.disabled=item.remove.disabled=false
  setItemStatus(item,'error',message)
@@ -565,6 +569,8 @@ async function submitBatch(){
  if(!batch.length||batch.some(item=>!item.input.value.trim()))return
  sending=true
  for(const item of items){
+  lyricSearch.remove(item)
+  item.find.disabled=true
   preview(item)
   item.remove.disabled=item.preview.disabled=item.input.disabled=true
  }

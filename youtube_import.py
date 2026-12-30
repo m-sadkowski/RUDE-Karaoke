@@ -67,14 +67,15 @@ def playlist_items(url):
     return entries
 
 
-def video_title(url):
+def video_metadata(url):
     # Do not resolve media streams just to label a card.
     address = 'https://www.youtube.com/oembed?' + urlencode({'url': url, 'format': 'json'})
     try:
         with urlopen(address, timeout=6) as response:
-            return json.load(response).get('title') or url
+            data = json.load(response)
+            return data.get('title') or url, data.get('author_name') or ''
     except (OSError, ValueError, AttributeError):
-        return url
+        return url, ''
 
 
 def preview_links(text, expand=False):
@@ -116,12 +117,13 @@ def preview_links(text, expand=False):
             if url in tracks:
                 duplicates += 1
                 continue
-            tracks[url] = {'url':url, 'title':entry.get('title'), 'duration':entry.get('duration')}
+            tracks[url] = {'url':url, 'title':entry.get('title'), 'duration':entry.get('duration'),
+                           'artist':entry.get('artist') or entry.get('uploader') or entry.get('channel') or ''}
     missing = [item for item in tracks.values() if not item['title']]
     if missing:
         with ThreadPoolExecutor(max_workers=4) as pool:
-            for item, title in zip(missing, pool.map(video_title, [row['url'] for row in missing])):
-                item['title'] = title
+            for item, metadata in zip(missing, pool.map(video_metadata, [row['url'] for row in missing])):
+                item['title'],item['artist'] = metadata
     return dict(tracks=list(tracks.values()), duplicates=duplicates, skipped=skipped, errors=errors)
 
 

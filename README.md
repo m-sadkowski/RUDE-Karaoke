@@ -8,7 +8,8 @@ Aplikacja działa w przeglądarce pod adresem [127.0.0.1:8765](http://127.0.0.1:
 
 ## Co potrafi
 
-- **Import wielu plików** — przeciągnij nagrania, wklej osobny tekst do każdego i uruchom kolejkę. Możesz ponowić nieudane pozycje.
+- **Import wielu plików** — przeciągnij nagrania, sprawdź teksty i uruchom kolejkę. Możesz ponowić nieudane pozycje.
+- **Automatyczne wyszukiwanie tekstów** — aplikacja szuka w [LRCLIB](https://lrclib.net/docs) według wykonawcy i tytułu. Działa dla plików lokalnych, filmów i playlist YouTube. Możesz wyłączyć wyszukiwanie przed dodaniem nagrań. Przeglądarka zapamiętuje ten wybór.
 - **Linki i playlisty YouTube** — wczytaj tytuły z jednej lub kilku playlist, usuń niepotrzebne pozycje i dopisz tekst do każdego filmu. Możesz też łączyć linki z plikami w jednej kolejce.
 - **Miks na żywo** — suwak Wokal płynnie miesza podkład (0%) z oryginalnym nagraniem (100%). Drugi suwak steruje głośnością całości. Przeglądarka zapamiętuje oba ustawienia.
 - **Memiczne okładki** — Qwen czyta tekst piosenki i wymyśla żart sytuacyjny. Realistic Vision generuje fotograficzną okładkę 512 × 512. Paleta sceny pochodzi z gotowego zdjęcia. W ustawieniach wybierz **Wygeneruj memiczną okładkę**, żeby odświeżyć ilustrację dowolnej piosenki bez ponownej analizy nagrania.
@@ -85,17 +86,23 @@ Kliknij dwukrotnie **Karaoke.cmd** albo wpisz w PowerShellu `.\Karaoke.cmd`. Zos
 
 1. Przy pustej bibliotece od razu zobaczysz formularz. Później otworzysz go przyciskiem **Dodaj utwór**.
 2. Przeciągnij jeden lub więcej plików, np. MP3, WAV, FLAC, M4A lub OGG. Limit to około 150 MB na plik. Nazwa w formacie `Wykonawca - Tytuł.mp3` pozwoli wyświetlić wykonawcę osobno.
-3. Do każdego pliku wklej tekst zgodny z nagraniem. Umieść każdy wers w osobnym wierszu, bez nagłówków typu `[Refren]`. Zapisz wszystkie powtórzenia. Możesz też wpisać osobne `2x` do `9x` przed powtarzanym blokiem i zakończyć go pustym wierszem.
+3. Sprawdź znalezione teksty lub wklej własne. Umieść każdy wers w osobnym wierszu, bez nagłówków typu `[Refren]`. Zapisz wszystkie powtórzenia. Możesz też wpisać osobne `2x` do `9x` przed powtarzanym blokiem i zakończyć go pustym wierszem.
 4. Kliknij **Przygotuj karaoke** lub **Przygotuj wszystkie**. Pliki są analizowane kolejno. Pozostaw serwer włączony do końca pracy. Czas zależy od długości nagrania, sprzętu i liczby powtórnych analiz.
 5. Wybierz utwór. Przycisk odtwarzania uruchamia odsłuch. W ustawieniach możesz przełączyć **Podkład** na **Oryginał**.
 6. Wpisz imię, wybierz **Śpiewaj** albo **Tryb TV** i zezwól przeglądarce na dostęp do mikrofonu. W trybie TV **Spacja** zatrzymuje i wznawia występ, a **Esc** zamyka pełny ekran. Strzałkami **← →** zmienisz poziom wokalu, a **↓ ↑** głośność całości w krokach po 5%.
 7. Po zakończeniu utworu zobaczysz wyniki. Wybierz **Kolejny występ**, aby przekazać mikrofon następnej osobie.
 
+## Jak działa wyszukiwanie tekstów
+
+RUDE odczytuje wykonawcę i tytuł z tagów ID3 w MP3, nazwy pliku w formacie `Wykonawca - Tytuł` albo nazwy filmu i kanału. Do LRCLIB wysyła tylko zapytanie o wykonawcę i tytuł. Długość nagrania, gdy jest znana, służy do porównania wersji lokalnie. Podczas wyszukiwania program nie rozpoznaje słów z dźwięku. Analiza wokalu rozpoczyna się później i służy synchronizacji oraz punktacji.
+
+Przy jednoznacznym wyniku tekst pojawia się na karcie. Kliknij lupę, żeby poprawić zapytanie i porównać wersje przed wstawieniem. Przy braku wyniku możesz przejść do wyszukiwarki Tekstowo lub poszukać na stronach LyricFind przez Google i wkleić tekst samodzielnie. Wklejonego tekstu automatyczne wyszukiwanie nie nadpisze. Bez internetu użyj własnego tekstu.
+
 ## Dodawanie z YouTube
 
 1. Wybierz **YouTube** i wklej adresy filmów lub playlist, po jednym w wierszu. Kliknij **Wczytaj linki** lub **Wczytaj playlistę**. Gdy adres filmu zawiera też parametr `list`, możesz dodać sam film albo wybrać **Wczytaj całą playlistę**.
 2. Najpierw aplikacja odczyta metadane. Powtórzone linki na liście pominie. Sprawdź tytuły i usuń niechciane pozycje przyciskiem **×**. Każda karta zawiera też link do filmu.
-3. Wklej osobny tekst na każdej karcie i kliknij **Przygotuj wszystkie**. Dopiero wtedy program zacznie pobierać nagrania i przygotowywać je po kolei. Błąd jednego filmu nie zatrzymuje pozostałych. Możesz ponowić nieudane pozycje.
+3. Sprawdź teksty, uzupełnij brakujące i kliknij **Przygotuj wszystkie**. Dopiero wtedy program zacznie pobierać nagrania i przygotowywać je po kolei. Błąd jednego filmu nie zatrzymuje pozostałych. Możesz ponowić nieudane pozycje.
 
 Import wymaga internetu i dostępu do playlisty bez logowania. Korzystaj z własnych nagrań lub materiałów z domeny publicznej. Limit na film to 15 minut i 150 MB. Część ograniczeń YouTube można wykryć dopiero w trakcie przygotowywania utworu.
 

@@ -12,6 +12,7 @@ import covers
 import meme_cover
 import karaoke
 import youtube_import as youtube
+import lyrics_lookup as lyrics
 
 
 class KaraokeTests(unittest.TestCase):
@@ -35,6 +36,35 @@ class KaraokeTests(unittest.TestCase):
                               (900,'S'), (949,'S'), (950,'S+'), (1000,'S+')]:
             self.assertEqual(karaoke.rating(points, 1000)['grade'], grade)
         self.assertEqual(karaoke.rating(0, 0)['percent'], 0)
+
+    def test_lookup_by_metadata_removes_timestamps_and_duplicates(self):
+        track = dict(id=45, artistName='Żółw;Bóbr', trackName='Rzeka', duration=180,
+                     syncedLyrics='[00:02.30]Raz\n[00:05.00]<00:05.01>Dwa')
+        with patch.object(lyrics,'records',return_value=[track,dict(track,id=46)]):
+            query = dict(artist='Zolw x Bobr',title='Rzeka',duration=179)
+            self.assertEqual(self.client.post('/lyrics',json=query).status_code,403)
+            result = self.client.post('/lyrics',json=query,headers=self.headers).json
+            self.assertTrue(result['auto'])
+            self.assertEqual([r['lyrics'] for r in result['choices']],['Raz\nDwa'])
+
+    def test_ambiguous_mismatch_and_instrumental_are_not_autofilled(self):
+        track = dict(id=1,artistName='Zespół',trackName='Powrót',duration=123,plainLyrics='Raz\nDwa')
+        other = dict(track, id=2,plainLyrics='Inny\nWariant')
+        with patch.object(lyrics,'records',return_value=[track,other,dict(track,instrumental=True)]):
+            result = lyrics.lookup('Zespół','Powrót',120)
+            self.assertFalse(result['auto'])
+            self.assertEqual(len(result['choices']),2)
+        with patch.object(lyrics,'records',return_value=[track]):
+            self.assertFalse(lyrics.lookup('Zespół','Powrót',190)['auto'])
+            self.assertFalse(lyrics.lookup('','Powrót')['auto'])
+            self.assertFalse(lyrics.lookup('Inny','Obcy tytuł')['choices'])
+
+    def test_lookup_offline_and_validation(self):
+        self.assertEqual(self.client.post('/lyrics',json={},headers=self.headers).status_code,400)
+        with patch.object(lyrics,'records',side_effect=lyrics.LookupUnavailable('Offline')):
+            result=self.client.post('/lyrics',json=dict(artist='A',title='B'),headers=self.headers)
+            self.assertEqual(result.status_code,503)
+            self.assertEqual(result.json['error'],'Offline')
 
     def test_rank_uses_share_of_available_points(self):
         short, long = 'a'*32, 'b'*32
@@ -137,7 +167,7 @@ class KaraokeTests(unittest.TestCase):
         body = dict(links='youtu.be/aaaaaaaaaaa\nhttps://music.youtube.com/playlist?list=PLdemo\n'
                           'www.youtube.com/shorts/bbbbbbbbbbb\nhttps://example.com/playlist?list=PLdemo')
         self.assertEqual(self.client.post('/youtube/preview',json=body).status_code,403)
-        with patch('yt_dlp.YoutubeDL') as ydl, patch.object(youtube,'video_title',return_value='Pierwszy'):
+        with patch('yt_dlp.YoutubeDL') as ydl, patch.object(youtube,'video_metadata',return_value=('Pierwszy','Autor')):
             client = ydl.return_value.__enter__.return_value
             client.extract_info.return_value = {'entries':[
                 {'id':'bbbbbbbbbbb','title':'Drugi','duration':120},
@@ -154,7 +184,7 @@ class KaraokeTests(unittest.TestCase):
     def test_film_with_playlist_has_explicit_choice(self):
         link = 'https://www.youtube.com/watch?v=aaaaaaaaaaa&list=PLdemo'
         with patch.object(youtube,'playlist_items',side_effect=ValueError('Prywatna lista')) as read, \
-                patch.object(youtube,'video_title',return_value='Film'):
+                patch.object(youtube,'video_metadata',return_value=('Film','Autor')):
             self.assertEqual(youtube.preview_links(link)['tracks'][0]['title'],'Film')
             read.assert_not_called()
             result = youtube.preview_links(link+' youtu.be/bbbbbbbbbbb',True)
