@@ -206,10 +206,10 @@ def artwork(theme, seed):
     return ''.join(svg), [paper, ink]
 
 
-def make_cover(folder, text, variant=0, report=None, *, retry=False):
+def make_cover(folder, text, variant=0, report=None, *, retry=False, prepared=None):
     if meme_cover.available():
         try:
-            return meme_cover.generate(folder, text, variant, report)
+            return meme_cover.generate(folder, text, variant, report, prepared=prepared)
         except Exception as exc:
             logging.warning('Błąd okładki AI (%s)', type(exc).__name__)
             if retry:

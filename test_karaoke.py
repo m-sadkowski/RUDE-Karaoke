@@ -3,12 +3,15 @@ import io
 import json
 import sqlite3
 import tempfile
+import threading
 import unittest
 from pathlib import Path
 from unittest.mock import patch
 from xml.etree import ElementTree
 
 import covers
+import prepare
+import check_audio
 import meme_cover
 import karaoke
 import youtube_import as youtube
@@ -120,7 +123,7 @@ class KaraokeTests(unittest.TestCase):
             self.assertEqual(self.client.post(path).status_code, 403)
             self.assertEqual(self.client.post(path, headers=self.headers).status_code,503)
             self.assertEqual((folder/'cover.svg').read_bytes(),before)
-            def fake_photo(folder, text, variant, report):
+            def fake_photo(folder, text, variant, report, *, prepared=None):
                 self.assertEqual((text,variant),('Morze',1))
                 (folder/'cover.jpg').write_bytes(b'test photo')
                 return dict(cover=2,palette=['#ffcc11','#005588'],coverStyle='meme')
@@ -134,6 +137,72 @@ class KaraokeTests(unittest.TestCase):
                     self.assertEqual(after.data,b'test photo')
             self.assertEqual((folder/'original.mp3').read_bytes(), b'test')
             self.assertEqual(json.loads((folder/'track.json').read_text('utf8'))['notes'], [[0,60]])
+
+    def test_concept_overlaps_audio_and_render_waits(self):
+        planning = threading.Event()
+        separated = threading.Event()
+        parked = threading.Event()
+        def concept(folder,text,variant,seed):
+            planning.set()
+            if not separated.wait(3):
+                raise TimeoutError()
+            return 'test scene'
+        def separate(source,folder,report):
+            self.assertTrue(planning.wait(3))
+            for name in ('voice.wav','back.wav'):
+                (folder/name).touch()
+            separated.set()
+        def render(work,scene,seed):
+            self.assertTrue(parked.is_set())
+            self.assertEqual(scene,'test scene')
+            (work/'cover.jpg').touch()
+            return work/'cover.jpg'
+        (self.root/'input').touch()
+        with patch.object(meme_cover,'available',return_value=True), \
+                patch.object(meme_cover,'concept',side_effect=concept) as planned, \
+                patch.object(meme_cover,'render',side_effect=render), \
+                patch.object(meme_cover,'print_photo',return_value=[]), \
+                patch.object(karaoke,'separate',separate), \
+                patch.object(karaoke,'park_whisper',parked.set), \
+                patch.object(karaoke,'synchronize',return_value={}), \
+                patch('subprocess.run'):
+            karaoke.create_track(self.root,'Test','tekst',lambda *args:None)
+        planned.assert_called_once()
+        self.assertTrue((self.root/'cover.jpg').exists())
+
+    def test_failed_background_plan_uses_poster(self):
+        from concurrent.futures import Future
+        prepared = Future()
+        prepared.set_exception(TimeoutError())
+        with patch.object(meme_cover,'available',return_value=True), \
+                patch.object(covers,'subject',return_value='sea'), \
+                patch.object(meme_cover,'render') as render, self.assertLogs(level='WARNING'):
+            result = covers.make_cover(self.root,'tekst',prepared=prepared)
+        render.assert_not_called()
+        self.assertEqual(result['coverStyle'],'poster')
+
+    def test_models_reused_only_in_one_worker(self):
+        from concurrent.futures import ThreadPoolExecutor
+        def batch():
+            for _ in range(2):
+                prepare.separator()
+                prepare.whisper_model('cuda')
+                check_audio.verifier('polish')
+                check_audio.verifier('english')
+                prepare.park_whisper()
+        with patch.object(prepare.rt,'get_available_providers',return_value=[]), \
+                patch.object(prepare.rt,'InferenceSession') as session, \
+                patch.object(Path,'read_text',return_value='{}'), \
+                patch('faster_whisper.WhisperModel') as whisper:
+            whisper.return_value.model.model_is_loaded=False
+            for _ in range(2):
+                with ThreadPoolExecutor(max_workers=1) as worker:
+                    worker.submit(batch).result()
+            self.assertEqual(session.call_count,6)
+            self.assertEqual(whisper.call_count,2)
+            self.assertEqual(whisper.return_value.model.load_model.call_count,2)
+            self.assertEqual(whisper.return_value.model.unload_model.call_count,4)
+            whisper.return_value.model.unload_model.assert_called_with(to_cpu=True)
 
     def test_all_art_is_valid_svg(self):
         for theme in covers.THEMES:

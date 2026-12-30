@@ -1,10 +1,12 @@
 import json, subprocess, threading, time, uuid, webbrowser, sqlite3
 from contextlib import closing, contextmanager
 from collections import deque
+from concurrent.futures import ThreadPoolExecutor
+import meme_cover
 import re, tempfile
 from pathlib import Path
 from flask import Flask, request, send_from_directory, abort
-from prepare import separate, transcribe_with_language, ROOT
+from prepare import separate, transcribe_with_language, park_whisper, ROOT
 from sync import build
 from covers import make_cover
 
@@ -105,12 +107,18 @@ def create_track(folder,title,text,report,url=None):
     if url:
         from youtube_import import download
         title = download(url,folder/'input',report)
-    separate(folder/'input',folder,report)
-    data = synchronize(folder,text,report)
-    for src,name in [('input','original'),('back.wav','karaoke')]:
-        subprocess.run(['ffmpeg','-v','error','-i',str(folder/src),'-vn','-ar','44100','-ac','2','-b:a','256k',str(folder/(name+'.mp3'))],check=True)
-    report('Projektowanie okładki z tekstu',99)
-    data.update(make_cover(folder,text,report=report))
+    # Only the CPU concept overlaps audio. Keep GPU inference sequential on 6 GB cards.
+    with ThreadPoolExecutor(max_workers=1,thread_name_prefix='cover') as pool:
+        prepared = pool.submit(meme_cover.plan,folder,text) if meme_cover.available() else None
+        try:
+            separate(folder/'input',folder,report)
+            data = synchronize(folder,text,report)
+        finally:
+            park_whisper()
+        for src,name in [('input','original'),('back.wav','karaoke')]:
+            subprocess.run(['ffmpeg','-v','error','-i',str(folder/src),'-vn','-ar','44100','-ac','2','-b:a','256k',str(folder/(name+'.mp3'))],check=True)
+        report('Projektowanie okładki z tekstu',99)
+        data.update(make_cover(folder,text,report=report,prepared=prepared))
     data.update(title=title,id=folder.name,seconds=round(time.monotonic()-start,1))
     for name in ['input','back.wav','voice.wav']:
         (folder/name).unlink()

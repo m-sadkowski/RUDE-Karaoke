@@ -8,6 +8,7 @@ Aplikacja działa w przeglądarce pod adresem [127.0.0.1:8765](http://127.0.0.1:
 
 ## Co potrafi
 
+- **Ruletka** — losuje piosenkę z zaznaczonych utworów. Po finale z fajerwerkami możesz otworzyć utwór w odtwarzaczu, zacząć śpiewanie lub włączyć tryb TV.
 - **Import wielu plików** — przeciągnij nagrania, sprawdź teksty i uruchom kolejkę. Możesz ponowić nieudane pozycje.
 - **Automatyczne wyszukiwanie tekstów** — aplikacja szuka w [LRCLIB](https://lrclib.net/docs) według wykonawcy i tytułu. Działa dla plików lokalnych, filmów i playlist YouTube. Możesz wyłączyć wyszukiwanie przed dodaniem nagrań. Przeglądarka zapamiętuje ten wybór.
 - **Linki i playlisty YouTube** — wczytaj tytuły z jednej lub kilku playlist, usuń niepotrzebne pozycje i dopisz tekst do każdego filmu. Możesz też łączyć linki z plikami w jednej kolejce.
@@ -91,6 +92,16 @@ Kliknij dwukrotnie **Karaoke.cmd** albo wpisz w PowerShellu `.\Karaoke.cmd`. Zos
 5. Wybierz utwór. Przycisk odtwarzania uruchamia odsłuch. W ustawieniach możesz przełączyć **Podkład** na **Oryginał**.
 6. Wpisz imię, wybierz **Śpiewaj** albo **Tryb TV** i zezwól przeglądarce na dostęp do mikrofonu. W trybie TV **Spacja** zatrzymuje i wznawia występ, a **Esc** zamyka pełny ekran. Strzałkami **← →** zmienisz poziom wokalu, a **↓ ↑** głośność całości w krokach po 5%.
 7. Po zakończeniu utworu zobaczysz wyniki. Wybierz **Kolejny występ**, aby przekazać mikrofon następnej osobie.
+
+## Ruletka imprezowa
+
+Wybierz **Ruletka** w górnym pasku. Domyślnie zaznaczone są wszystkie utwory. Odznacz te, które chcesz pominąć, lub użyj pola **Wszystkie**, żeby zmienić zaznaczenie całej listy. Gdy wyszukujesz utwory, zbiorcze zaznaczanie działa tylko na wynikach wyszukiwania. Licznik pokazuje pełną pulę. Kliknij **Zakręć kołem**.
+
+Po losowaniu możesz otworzyć utwór w odtwarzaczu lub wpisać imię i wybrać **Śpiewaj** albo **Tryb TV**. **Losuj ponownie** korzysta z tej samej puli, a **Zmień pulę** wraca do listy. Utwory wracają do losowania po wyczerpaniu puli. Zaznaczenie i historia losowań pozostają w pamięci do odświeżenia strony. Głośnik w rogu wycisza efekty ruletki. Systemowe ograniczenie animacji pozwala pominąć obrót koła i fajerwerki.
+
+## Wydajność importu
+
+Qwen przygotowuje opis okładki na procesorze równolegle z analizą dźwięku. Generowanie zdjęcia rusza po analizie, żeby ograniczyć zużycie pamięci GPU. Przy imporcie serii utworów aplikacja ponownie wykorzystuje separator wokalu, Whisper oraz modele weryfikujące dla używanych języków. Między utworami przenosi wagi Whisper z GPU do RAM. Po zakończeniu kolejki zwalnia modele analizy dźwięku. Qwen i generator zdjęć uruchamiają się osobno dla każdej okładki.
 
 ## Jak działa wyszukiwanie tekstów
 

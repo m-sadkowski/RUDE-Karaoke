@@ -8,15 +8,18 @@
 <link rel="stylesheet" href="/static/style.css">
 <link rel="stylesheet" href="/static/icons.css">
 <link rel="stylesheet" href="/static/panels.css">
+<link rel="stylesheet" href="/static/roulette.css">
 <script defer src="/static/mix.js"></script>
 <script defer src="/static/lyrics.js"></script>
 <script defer src="/static/player.js"></script>
+<script defer src="/static/roulette.js"></script>
 </head>
 <body>
 <header>
  <div class="wrap topbar">
   <div class="brand" aria-label="RUDE Karaoke"><span class="meter" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><b>RUDE</b><span>KARAOKE</span></div>
   <nav id="actions" hidden>
+   <button id="openWheel" aria-label="Ruletka" title="Ruletka"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 2v20M2 12h20M5 5l14 14M5 19 19 5"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg><span>Ruletka</span></button>
    <button id="openRanks" aria-label="Ranking"><i class="icon-trophy"></i><span>Ranking</span></button>
    <button id="settingsBtn" aria-label="Ustawienia" title="Ustawienia"><i class="icon-settings-2"></i></button>
    <button id="add"><i class="icon-plus"></i><span id="addText">Dodaj utwór</span></button>
@@ -120,6 +123,45 @@
  </aside>
 </section>
 </main>
+<dialog id="roulette" aria-labelledby="wheelTitle">
+ <div class="casinoSky" aria-hidden="true"></div>
+ <div class="casinoTools">
+  <button id="wheelSound" aria-label="Efekty dźwiękowe" title="Efekty dźwiękowe" aria-pressed="true"><i class="icon-volume-2"></i></button>
+  <button class="dismiss" aria-label="Zamknij"><i class="icon-x"></i></button>
+ </div>
+ <div class="casinoFloor">
+  <div class="wheelStand" aria-hidden="true">
+   <canvas id="wheelDisc" width="1280" height="1280"></canvas>
+   <div class="bulbs"></div>
+   <div class="wheelHub"><span>★</span>RUDE<span>★</span></div>
+   <div class="wheelPin"></div>
+  </div>
+  <section class="wheelPanel">
+   <div class="wheelTag">★ &nbsp; RUDE KARAOKE &nbsp; ★</div>
+   <h2 id="wheelTitle">RULETKA</h2>
+   <form id="wheelForm">
+     <label class="wheelSearch"><i class="icon-search"></i><input id="wheelSearch" type="search" placeholder="Szukaj utworu lub wykonawcy" aria-label="Szukaj w puli ruletki" autocomplete="off"></label>
+     <div class="wheelToolbar">
+      <label><input id="wheelAll" type="checkbox" checked><span id="wheelAllLabel">Wszystkie</span></label>
+      <span id="wheelPool" role="status"></span>
+     </div>
+     <div id="wheelList" role="group" aria-label="Utwory na kole"></div>
+    <button class="goldPlay" id="wheelSpin"><i class="icon-rotate-ccw"></i>Zakręć kołem</button>
+   </form>
+   <div id="wheelShow" hidden>
+    <div class="reel"><span id="wheelArt"></span><div><strong id="wheelTrack"></strong><small id="wheelArtist"></small></div></div>
+    <div id="wheelOutcome" hidden>
+     <label class="wheelSinger"><i class="icon-user-round"></i><input id="wheelName" maxlength="40" placeholder="Twoje imię do występu" aria-label="Twoje imię do występu" required autocomplete="off"></label>
+     <div class="winActions"><button id="wheelSing" class="goldPlay"><i class="icon-mic"></i>Śpiewaj</button><button id="wheelTV"><i class="icon-monitor"></i>Tryb TV</button></div>
+     <button id="wheelRedo"><i class="icon-rotate-ccw"></i>Losuj ponownie</button><button id="wheelEdit">Zmień pulę</button>
+     <button id="wheelPick">Otwórz w odtwarzaczu <i class="icon-chevron-right"></i></button>
+    </div>
+   </div>
+   <span id="wheelStatus" role="status"></span>
+  </section>
+ </div>
+ <canvas id="wheelFire" aria-hidden="true"></canvas>
+</dialog>
 <dialog id="lyricDialog" aria-labelledby="lyricsTitle">
  <button class="dismiss" aria-label="Zamknij"><i class="icon-x"></i></button>
  <h2 id="lyricsTitle">Znajdź tekst</h2>

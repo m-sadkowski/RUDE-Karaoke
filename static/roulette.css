@@ -1,0 +1,114 @@
+#openWheel{color:#ffdc60;background:#ffca2410;border:1px solid #ffc74345}
+#openWheel:hover{background:#ffcb2425}
+#openWheel:hover svg{transform:rotate(135deg)}
+#openWheel svg{transition:transform .65s}
+@media(max-width:850px){#openWheel{padding:0;width:42px}#openWheel span{display:none}}
+@media(max-width:430px){nav #addText{display:none}nav #add{width:39px;padding:0}}
+
+/* The wheel, fixed pointer and marquee share a square coordinate system. */
+#roulette{--metal:linear-gradient(133deg,#fff3ac 5%,#d87a0c 21%,#fff5b3 34%,#ffb81b 47%,#9f4306 64%,#fff099 79%,#df8318 92%);
+ width:100%;height:100dvh;max-width:none;max-height:none;padding:0;margin:0;border:0;border-radius:0;color:#fff4db;background:#150421;isolation:isolate}
+#roulette::backdrop{background:#12031e}
+.casinoSky,.casinoSky:before,.casinoSky:after,#wheelFire{position:fixed;inset:0;pointer-events:none}
+.casinoSky{z-index:-1;background:radial-gradient(ellipse at 29% 50%,#ffaf17 0,#ee2566 24%,#8c0b46 37%,transparent 61%),radial-gradient(ellipse at 84% 29%,#660745,#2b063b 55%,#13021a);overflow:hidden}
+.casinoSky:before,.casinoSky:after{content:""}
+.casinoSky:before{background:repeating-conic-gradient(from 2deg at 29% 50%,#ffb02820 0deg,transparent 5deg,#33001e44 8deg,transparent 11deg),radial-gradient(ellipse,transparent 38%,#0d0018c9 94%)}
+.casinoSky:after{background:radial-gradient(ellipse,#ffe79d 0.6px,transparent 1.8px) 0 0/83px 91px,radial-gradient(ellipse,#ffad58 1px,transparent 2.4px) 34px 22px/143px 129px;mask-image:linear-gradient(107deg,#000,transparent 41%,#0009);animation:glint 1.6s ease infinite alternate}
+.casinoTools{position:absolute;top:18px;right:22px;display:flex;gap:8px;z-index:3}
+.casinoTools button{position:static;width:42px;height:42px;padding:0;border:1px solid #fff3;border-radius:50%;background:#16052496}
+.casinoTools button:hover{background:#822454}
+.casinoFloor{width:min(94%,1560px);min-height:100%;display:flex;align-items:center;justify-content:center;gap:clamp(34px,6vw,112px);margin:auto;padding:62px 0}
+.wheelStand{position:relative;width:min(49vw,80dvh,800px);aspect-ratio:1;flex:none;border-radius:50%;container-type:inline-size;
+ background:var(--metal);box-shadow:0 2px 0 1px #fff3af inset,0 6px #9f410d,0 11px #411326,0 20px 46px #170122aa,0 0 86px #ff8c17a3}
+.wheelStand:before{content:"";position:absolute;inset:1.55%;border-radius:50%;background:#490923;box-shadow:inset 0 0 9px 5px #1f0212}
+#wheelDisc{position:absolute;inset:6%;width:88%;height:88%;border-radius:50%;box-shadow:0 0 0 .45cqw #fff296,0 0 0 1.01cqw #af4909,0 0 0 1.34cqw #ffc347;will-change:transform}
+.bulbs i{position:absolute;top:49%;left:49%;width:2%;height:2%;border-radius:50%;background:#fffeda;box-shadow:0 0 .4cqw .15cqw #ffdb59,0 0 1.3cqw .42cqw #ff8f00;animation:glint .85s alternate infinite}
+.bulbs i:nth-child(odd){animation-delay:-.85s}
+.spinning .bulbs i,.won .bulbs i{animation-duration:.38s}
+.spinning .wheelStand{animation:wheelLight .7s ease-in-out alternate infinite}
+@keyframes wheelLight{to{box-shadow:0 6px #9f410d,0 11px #411326,0 0 94px 26px #ffae45af}}
+.won .wheelStand:after{content:"";position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 7px #fffcda,0 0 28px 13px #ffb82b;animation:ripple .85s ease-out both;pointer-events:none}
+@keyframes ripple{from{transform:scale(.92)}to{opacity:0;transform:scale(1.75)}}
+@keyframes glint{to{opacity:.42}}
+.wheelHub{position:absolute;inset:38%;display:flex;align-items:center;justify-content:center;flex-direction:column;border-radius:50%;background:var(--metal);box-shadow:0 .9cqw 1.8cqw #230014a6,inset 0 0 0 .55cqw #ffe890,inset 0 0 0 .94cqw #a9550b;color:#4e091f;text-shadow:0 .2cqw #fff8ac;font:6.7cqw/1.1 Anton;transform:rotate(-9deg)}
+.wheelHub span{font:900 3cqw/1 DM}
+.wheelPin{position:absolute;top:-3.5%;left:44%;width:12%;height:18%;filter:drop-shadow(0 5px 5px #18021d);transform-origin:50% 30%}
+.wheelPin:before,.wheelPin:after{position:absolute;inset:0;content:"";clip-path:polygon(50% 100%,0 28%,18% 0,82% 0,100% 28%);background:var(--metal)}
+.wheelPin:after{inset:9% 17% 23%;background:linear-gradient(90deg,#ff3251 50%,#98002a 50%)}
+.wheelPanel{width:min(36vw,510px);text-align:center;min-width:0}
+.wheelTag,#wheelPool{font-weight:900;letter-spacing:.23em;font-size:clamp(11px,1vw,15px);color:#ffd777;text-transform:uppercase}
+#wheelTitle{margin:.11em 0 .24em;transform:rotate(-4deg) skewX(-9deg);font:400 min(8.7vw,15dvh,126px)/1.14 Anton;letter-spacing:-.015em;color:#ffefb0;text-shadow:0 .033em #ffa92e,0 .072em #ca2a1e,0 .11em #790632,0 .14em .14em #23041d,0 0 .22em #ff277755}
+#roulette.won #wheelTitle{animation:land .65s both}
+@keyframes land{0%{scale:1.85;opacity:.1}40%{scale:.86;opacity:1}72%{scale:1.08}100%{scale:1}}
+#wheelForm{text-align:left}
+.wheelSearch,.wheelSinger{display:flex;align-items:center;gap:10px;padding:0 13px;border:1px solid #ffbc8f73;border-radius:12px;background:#16031eca;color:#ffd675}
+.wheelSearch:focus-within,.wheelSinger:focus-within{outline:2px solid #ffde73}
+#roulette .wheelSearch input,#roulette .wheelSinger input{background:none;color:#fff4db;outline:none;border:none;width:100%;padding:11px 0}
+#roulette input::placeholder{color:#d9b8cb}
+.wheelToolbar,#wheelList label,.wheelToolbar label{display:flex;align-items:center;gap:12px}
+.wheelToolbar{justify-content:space-between;padding:11px 14px;font-weight:800;font-size:15px}
+.wheelToolbar label,#wheelList label{cursor:pointer}
+#wheelPool{font-size:12px;letter-spacing:.08em}
+#wheelForm input[type=checkbox]{width:19px;height:19px;flex:none;margin:0;padding:0;accent-color:#ffd337;cursor:pointer;border:none}
+#wheelList{background:#16031ed4;border:1px solid #ffbc8f55;border-radius:13px;overflow:auto;overscroll-behavior:contain;max-height:clamp(128px,calc(100dvh - 477px),340px);scrollbar-width:thin;scrollbar-color:#ad627e transparent}
+#wheelList label{padding:9px 13px;min-height:54px}
+#wheelList label+label{border-top:1px solid #ffbc8f26}
+#wheelList label:hover,#wheelList label:focus-within{background:#ffbb5520}
+#wheelList label:has(input:not(:checked)) span{opacity:.55}
+#wheelList span:first-of-type,#wheelList time{font:700 13px DM;color:#e3bac9;font-variant-numeric:tabular-nums}
+#wheelList span:last-of-type{flex:1;min-width:0}
+#wheelList strong,#wheelList small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.28}
+#wheelList small{color:#e3bac9}
+#wheelEmpty{text-align:center;padding:18px}
+#roulette:not(.spinning):not(.won) #wheelTitle{font-size:min(7vw,12vh,104px)}
+#roulette.spinning #wheelTitle{font-size:min(7vw,11vh,98px);white-space:nowrap}
+#wheelPick{color:#ffd980;font-size:14px;height:36px}
+#wheelPick i{font-size:16px}
+.wheelSinger{margin-top:16px}
+#roulette .goldPlay{background:linear-gradient(#fff394,#ffd033 46%,#ffaf12 90%);border:2px solid #fff1a7;color:#400b1c;box-shadow:0 5px #ba4a09,0 8px #6a0d21,0 9px 34px #ff923b66,inset 0 -3px #f3930b;width:100%;font-size:clamp(19px,1.8vw,25px);font-weight:1000;height:clamp(54px,8vh,78px);border-radius:16px;transition:filter .2s,transform .15s}
+#roulette .goldPlay:enabled:hover{filter:brightness(1.13);transform:translateY(-2px)}
+#roulette .goldPlay:active{transform:translateY(3px)}
+#roulette .goldPlay i{font-size:1.1em}
+#wheelSpin{margin-top:22px}
+.spinning .reel strong,.spinning .reel small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.reel>div{min-width:0}
+.spinning .reel{box-shadow:0 0 24px #ffcc493d}
+.won .reel{animation:land .49s both}
+.reel,.winActions{display:flex;gap:14px;align-items:center;margin-top:20px}
+.reel{padding:13px;border:1px solid #ffbc8f73;background:#16031ed9;text-align:left;border-radius:16px;overflow-wrap:anywhere}
+.reel strong,.reel small{display:block;line-height:1.22}
+.reel strong{font-size:clamp(20px,2.1vw,32px);font-weight:850}
+.reel small{font-size:16px;margin-top:4px;color:#ebbbd7}
+#wheelArt{flex:none;width:clamp(60px,6vw,96px);aspect-ratio:1;border-radius:8px;background:#99144b center/cover;display:grid;place-items:center}
+#wheelArt:empty:after{content:"✦";font-size:36px;color:#ffde72}
+#wheelArt.hasArt:after{display:none}
+#roulette .winActions button{width:auto;flex:1;padding:0 8px}
+@media(max-width:370px){#roulette .winActions button{font-size:16px;gap:6px}}
+#wheelTV{background:#ffddbc22;border:1px solid #ffde8d88;height:clamp(54px,8vh,78px);border-radius:16px;font-size:18px}
+#wheelRedo,#wheelEdit{margin-top:18px;padding:0 10px}
+#wheelStatus{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+#wheelFire{width:100%;height:100%;z-index:2}
+@media(max-width:800px),(max-aspect-ratio:10/11){
+ .casinoSky{background:radial-gradient(ellipse at 50% 24%,#f92d4e,#840d46 31%,#310738 60%,#110219)}
+ .casinoFloor{flex-direction:column;justify-content:center;gap:26px;padding:63px 0 26px}
+ .wheelStand{width:min(71vw,35dvh,500px)}
+ .wheelPanel{width:min(92%,460px)}
+ #wheelTitle{font-size:clamp(48px,15vw,80px);margin-bottom:.22em}
+ .casinoTools{top:10px;right:12px}
+ #roulette:not(.spinning):not(.won) #wheelTitle,#roulette.spinning #wheelTitle{font-size:min(14vw,62px)}
+ #wheelList{max-height:clamp(125px,22vh,258px)}
+ #wheelList label,.wheelToolbar{gap:9px;padding:8px 11px}
+ #wheelList label{min-height:49px}
+ #wheelList strong,.wheelToolbar{font-size:14px}
+ .casinoFloor{gap:16px}
+ #wheelPool{font-size:10px}
+ #wheelRedo,#wheelEdit{font-size:14px}
+}
+@media(max-height:520px) and (orientation:landscape){
+ .casinoFloor{flex-direction:row;padding:44px 0 28px}
+ .wheelStand{width:min(42vw,70dvh)}
+ .wheelPanel{width:42vw}
+ #wheelTitle{font-size:46px}
+ #wheelList{max-height:122px}
+ .casinoTools button{width:30px;height:30px}
+}

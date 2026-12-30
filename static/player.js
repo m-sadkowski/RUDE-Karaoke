@@ -622,7 +622,7 @@ async function waitForAnalysis(label){
 $('resync').onclick=async()=>{
  stop()
  const label=$('syncStatus')
- const controls=Array.from(document.querySelectorAll('#deck button:enabled,#deck input:enabled,#settings button:enabled:not(.dismiss),#settings input:enabled,#settings select:enabled,#add,#collection button:enabled,#library'))
+ const controls=Array.from(document.querySelectorAll('#deck button:enabled,#deck input:enabled,#settings button:enabled:not(.dismiss),#settings input:enabled,#settings select:enabled,#add,#openWheel,#collection button:enabled,#library'))
  controls.forEach(el=>el.disabled=true)
  label.textContent='Przygotowywanie analizy…'
  try{

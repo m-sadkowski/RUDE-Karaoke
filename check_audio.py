@@ -1,10 +1,15 @@
 import json
+import threading
 from pathlib import Path
 import numpy as np
 from scipy.io import wavfile
 from scipy.signal import resample_poly
 
-def verification_words(folder,language):
+_models = threading.local()
+
+def verifier(language):
+    if language in _models.__dict__:
+        return _models.__dict__[language]
     import onnxruntime as rt
     models = Path(__file__).parent/'models'
     vocab = json.loads((models/f'{language}.json').read_text('utf8'))
@@ -12,6 +17,11 @@ def verification_words(folder,language):
     options = rt.SessionOptions()
     options.intra_op_num_threads = 4
     model = rt.InferenceSession(str(models/f'{language}.onnx'),options,providers=['CPUExecutionProvider'])
+    _models.__dict__[language] = model,symbols
+    return model,symbols
+
+def verification_words(folder,language):
+    model,symbols = verifier(language)
     rate, voice = wavfile.read(folder/'voice.wav')
     samples = resample_poly(voice,16000,rate)
     words = []

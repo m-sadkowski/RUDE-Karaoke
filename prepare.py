@@ -1,6 +1,6 @@
 from pathlib import Path
 import numpy as np
-import subprocess, time, sys, os
+import subprocess, time, sys, os, threading
 sys.path.insert(0,str(Path(__file__).resolve().parent/'gpu'))
 import onnxruntime as rt
 from scipy import fft
@@ -9,19 +9,34 @@ from scipy.io import wavfile
 ROOT = Path(__file__).resolve().parent
 MODELS = ROOT/'models'
 
-def separate(source, folder, progress):
-    raw = subprocess.check_output(['ffmpeg','-v','error','-i',str(source),'-vn','-ar','44100','-ac','2','-f','f32le','-'])
-    mix = np.frombuffer(raw,np.float32).reshape(-1,2).T
-    if not mix.size or not np.isfinite(mix).all():
-        raise ValueError('Nieprawidłowy plik audio')
+# A queue runs in one dedicated thread. Its models die with that thread.
+_models = threading.local()
+
+def separator():
+    if hasattr(_models,'separator'):
+        return _models.separator
     options = rt.SessionOptions()
     options.intra_op_num_threads = min(6,os.cpu_count() or 4)
     providers = ['CPUExecutionProvider']
     if 'CUDAExecutionProvider' in rt.get_available_providers():
         rt.preload_dlls(directory='')
-        providers.insert(0,('CUDAExecutionProvider',{'cudnn_conv_algo_search':'HEURISTIC'}))
+        providers.insert(0,('CUDAExecutionProvider',{'cudnn_conv_algo_search':'HEURISTIC',
+                                                    'arena_extend_strategy':'kSameAsRequested'}))
     model = rt.InferenceSession(str(MODELS/'vocal.onnx'),options,providers=providers)
     print(model.get_providers(),flush=True)
+    _models.separator = model
+    return model
+
+def separate(source, folder, progress):
+    raw = subprocess.check_output(['ffmpeg','-v','error','-i',str(source),'-vn','-ar','44100','-ac','2','-f','f32le','-'])
+    mix = np.frombuffer(raw,np.float32).reshape(-1,2).T
+    if not mix.size or not np.isfinite(mix).all():
+        raise ValueError('Nieprawidłowy plik audio')
+    model = separator()
+    # Return temporary CUDA allocations before Whisper and the image renderer run.
+    trim = rt.RunOptions()
+    if 'CUDAExecutionProvider' in model.get_providers():
+        trim.add_run_config_entry('memory.enable_memory_arena_shrinkage','gpu:0')
     size, hop = 7680,1024
     length = hop*255+size
     step = hop*224
@@ -35,7 +50,8 @@ def separate(source, folder, progress):
         frames = np.lib.stride_tricks.sliding_window_view(block,size,axis=1)[:,::hop]
         spec = fft.rfft(frames*window).transpose(0,2,1)[:,:3072]
         data = np.stack([spec.real,spec.imag],axis=1).reshape(1,4,3072,256)
-        result = model.run(None,{'input':data})[0].reshape(2,2,3072,256)
+        options = trim if pos+step>=mix.shape[1] else None
+        result = model.run(None,{'input':data},options)[0].reshape(2,2,3072,256)
         restored = fft.irfft((result[:,0]+1j*result[:,1]).transpose(0,2,1),n=size)
         for i in range(256):
             section = slice(pos+i*hop,pos+i*hop+size)
@@ -57,13 +73,32 @@ def transcribe_with_language(folder,progress,text='',retry=False):
             rt.preload_dlls(directory='')
             return recognize(folder,progress,text,retry,'cuda')
         except (RuntimeError,OSError) as exc:
+            _models.__dict__.pop('cuda',None)
             print('Whisper CPU fallback:',exc,flush=True)
     return recognize(folder,progress,text,retry,'cpu')
 
-def recognize(folder,progress,text,retry,device):
+def whisper_model(device):
+    cached = getattr(_models,device,None)
+    if cached is not None:
+        if device=='cuda' and not cached.model.model_is_loaded:
+            cached.model.load_model()
+        return cached
     from faster_whisper import WhisperModel
     precision = 'float16' if device=='cuda' else 'int8'
     model = WhisperModel(str(MODELS/'whisper'),device=device,compute_type=precision,cpu_threads=min(6,os.cpu_count() or 4))
+    setattr(_models,device,model)
+    return model
+
+def park_whisper():
+    cached = getattr(_models,'cuda',None)
+    if cached is not None:
+        try:
+            cached.model.unload_model(to_cpu=True)
+        except (RuntimeError,OSError):
+            del _models.cuda
+
+def recognize(folder,progress,text,retry,device):
+    model = whisper_model(device)
     segments,info = model.transcribe(str(folder/'voice.wav'),word_timestamps=True,beam_size=3 if retry else 2,
         chunk_length=16 if retry else 30,condition_on_previous_text=False,
         initial_prompt=text[:180] if retry else None,temperature=0 if retry else (0,.2,.4),

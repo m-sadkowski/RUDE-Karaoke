@@ -82,7 +82,7 @@ def concept(folder, text, variant, seed):
     request = folder / 'brief.txt'
     request.write_text(request_text(text, variant), encoding='utf8')
     output = run([ART/'llama/llama-completion.exe', '-m', ART/'qwen.gguf', '--offline',
-                  '--no-conversation', '--no-display-prompt', '--no-escape', '--no-warmup',
+                '--no-conversation', '--no-display-prompt', '--no-escape', '--no-warmup', '-ngl', 0,
                   '-c', 4096, '-n', 100, '-t', 5, '--temp', .81,
                   '--seed', seed, '-f', request.name], folder, 120)
     output = output.split('</think>')[-1].split('<|')[0].split('[end of text]')[0].strip()
@@ -129,13 +129,18 @@ def print_photo(work, photo):
     return [color(hue,.45 if .55<hue<.88 else .64),color(hue+.45,.82)]
 
 
-def generate(folder, text, variant, report=None):
+def plan(folder, text, variant=0):
     seed = int.from_bytes(hashlib.sha256(f'RUDE/{variant}/{text}'.encode()).digest()[:4], 'big') & 0x7fffffff
     with tempfile.TemporaryDirectory(dir=folder) as temp:
+        return seed, concept(Path(temp), text, variant, seed)
+
+
+def generate(folder, text, variant, report=None, *, prepared=None):
+    if report and (prepared is None or not prepared.done()):
+        report('Wymyślanie mema z tekstu · Qwen', 99)
+    seed, scene = prepared.result() if prepared is not None else plan(folder, text, variant)
+    with tempfile.TemporaryDirectory(dir=folder) as temp:
         work = Path(temp)
-        if report:
-            report('Wymyślanie mema z tekstu · Qwen', 99)
-        scene = concept(work, text, variant, seed)
         if report:
             report('Generowanie zdjęcia · Realistic Vision', 99)
         photo = render(work, scene, seed)
